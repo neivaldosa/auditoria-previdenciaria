@@ -335,6 +335,7 @@ def _responder_duvida_inss(pergunta: str, historico: list[dict] | None = None) -
     except Exception as e:
         return f"⚠️ Falha ao consultar a Gemini API: {e}"
 
+
 LOGO_SITE = _achar_logo_oficial()
 
 st.set_page_config(
@@ -344,7 +345,8 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-URL_APP = "https://auditoria-previdenciaria-4ibrpwssuthl96ga3kh974.streamlit.app"
+URL_DOMINIO_PRINCIPAL = "https://inteligenciaprevidenciaria.com.br/"
+URL_APP = "https://inteligenciaprevidenciaria.com.br"
 
 query_params = st.query_params
 access_token_url = query_params.get("access_token")
@@ -456,7 +458,7 @@ if st.session_state.get("modo_redefinir_senha"):
 
 
 def _renderizar_bloco_esqueci_senha(sufixo_key: str):
-    url_base = globals().get("URL_APP", "https://auditoria-previdenciaria-4ibrpwssuthl96ga3kh974.streamlit.app")
+    url_base = globals().get("URL_APP", "https://inteligenciaprevidenciaria.com.br")
     with st.expander("Esqueci minha senha", expanded=False):
         email_rec = st.text_input(
             "Digite o e-mail cadastrado",
@@ -517,7 +519,7 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
     titulo = plano_info["titulo"]
 
     access_token = st.secrets["MERCADOPAGO_ACCESS_TOKEN"]
-    base_url = st.secrets.get("APP_BASE_URL", "https://inteligenciapreviden.streamlit.app").rstrip("/")
+    base_url = st.secrets.get("APP_BASE_URL", "https://inteligenciaprevidenciaria.com.br").rstrip("/")
 
     sdk = mercadopago.SDK(access_token)
 
@@ -593,6 +595,79 @@ components.html(f"""
 <script>
   try {{
     var parentDoc = window.parent.document;
+
+    if (parentDoc.documentElement) {{
+      parentDoc.documentElement.setAttribute('lang', 'pt-BR');
+    }}
+
+    var canonHref = "{URL_DOMINIO_PRINCIPAL}";
+    var canonEl = parentDoc.querySelector('link[rel="canonical"]');
+    if (!canonEl) {{
+      canonEl = parentDoc.createElement('link');
+      canonEl.setAttribute('rel', 'canonical');
+      parentDoc.head.appendChild(canonEl);
+    }}
+    canonEl.setAttribute('href', canonHref);
+
+    var ogUrlEl = parentDoc.querySelector('meta[property="og:url"]');
+    if (!ogUrlEl) {{
+      ogUrlEl = parentDoc.createElement('meta');
+      ogUrlEl.setAttribute('property', 'og:url');
+      parentDoc.head.appendChild(ogUrlEl);
+    }}
+    ogUrlEl.setAttribute('content', canonHref);
+
+    var ogSiteEl = parentDoc.querySelector('meta[property="og:site_name"]');
+    if (!ogSiteEl) {{
+      ogSiteEl = parentDoc.createElement('meta');
+      ogSiteEl.setAttribute('property', 'og:site_name');
+      parentDoc.head.appendChild(ogSiteEl);
+    }}
+    ogSiteEl.setAttribute('content', 'Inteligência Previdenciária & Auditoria');
+
+    var descText = "Auditoria automatizada do CNIS, análise de vínculos e indicadores do INSS (PREC-MENOR-MIN, IEAN, PEXT), aposentadoria especial, regra PCD (LC 142/2013) e cálculo de RMI desde 1994.";
+    var descEl = parentDoc.querySelector('meta[name="description"]');
+    if (!descEl) {{
+      descEl = parentDoc.createElement('meta');
+      descEl.setAttribute('name', 'description');
+      parentDoc.head.appendChild(descEl);
+    }}
+    descEl.setAttribute('content', descText);
+
+    var ogDescEl = parentDoc.querySelector('meta[property="og:description"]');
+    if (!ogDescEl) {{
+      ogDescEl = parentDoc.createElement('meta');
+      ogDescEl.setAttribute('property', 'og:description');
+      parentDoc.head.appendChild(ogDescEl);
+    }}
+    ogDescEl.setAttribute('content', descText);
+
+    var kwText = "auditoria CNIS, análise CNIS, extrato CNIS INSS, cálculo aposentadoria, planejamento previdenciário, aposentadoria PCD LC 142/2013, aposentadoria especial, PREC-MENOR-MIN, IEAN, PEXT, cálculo RMI";
+    var kwEl = parentDoc.querySelector('meta[name="keywords"]');
+    if (!kwEl) {{
+      kwEl = parentDoc.createElement('meta');
+      kwEl.setAttribute('name', 'keywords');
+      parentDoc.head.appendChild(kwEl);
+    }}
+    kwEl.setAttribute('content', kwText);
+
+    if (!parentDoc.getElementById('ld-json-seo-previdenciario')) {{
+      var ld = parentDoc.createElement('script');
+      ld.id = 'ld-json-seo-previdenciario';
+      ld.type = 'application/ld+json';
+      ld.textContent = JSON.stringify({{
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Inteligência Previdenciária & Auditoria",
+        "url": canonHref,
+        "inLanguage": "pt-BR",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "description": descText
+      }});
+      parentDoc.head.appendChild(ld);
+    }}
+
     if (!parentDoc.getElementById('gtm-script-5296H925')) {{
       var s = parentDoc.createElement('script');
       s.id = 'gtm-script-5296H925';
@@ -1978,7 +2053,7 @@ with col_faq:
         st.markdown("Sim! Basta enviar seu PDF normalmente sem código de ativação — o sistema executa o **Diagnóstico Inicial (Grátis)**, calculando seu tempo líquido e apontando se há alertas nos seus vínculos.")
 
     with st.expander("Tenho diagnóstico de TEA (Autismo) ou outra deficiência. O sistema calcula a regra PCD?"):
-        st.markdown("Sim. Ao marcar a opção **\"Enquadramento PCD / TEA (LC 142/2013)\"** na barra lateral, o sistema simula o tempo exigido para deficiência leve (como TEA Nível 1), moderada e grave — sem idade mínima — e calcula a média dos 80% maiores salários (100% da média).")
+        st.markdown("Sim. Ao marcar a opção **"Enquadramento PCD / TEA (LC 142/2013)"** na barra lateral, o sistema simula o tempo exigido para deficiência leve (como TEA Nível 1), moderada e grave — sem idade mínima — e calcula a média dos 80% maiores salários (100% da média).")
 
     with st.expander("Meus dados pessoais e meu extrato CNIS estão seguros (LGPD)?"):
         st.markdown("Sim. O processamento ocorre de forma isolada e 100% em memória apenas durante a leitura do ficheiro. Nenhum PDF enviado fica gravado no disco do servidor, em total conformidade com a Lei Geral de Proteção de Dados (LGPD).")
