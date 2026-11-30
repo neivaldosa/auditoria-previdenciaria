@@ -1131,6 +1131,70 @@ st.markdown("""
         font-weight: 500;
         margin-top: 0.2rem;
     }
+    .metric-card.danger {
+        border-left: 5px solid #DC2626;
+        background: linear-gradient(to right, #FEF2F2, #FFFFFF);
+        border-color: #FECACA;
+    }
+    .metric-card.danger .metric-label {
+        color: #991B1B;
+    }
+    .metric-card.danger .metric-value {
+        color: #DC2626;
+    }
+    .metric-card.danger .metric-sub {
+        color: #B91C1C;
+        font-weight: 700;
+    }
+    .alert-red-box {
+        background: linear-gradient(135deg, #7F1D1D 0%, #991B1B 100%);
+        border: 2px solid #F87171;
+        border-left: 6px solid #EF4444;
+        border-radius: 12px;
+        padding: 1.15rem 1.35rem;
+        color: #FFFFFF;
+        margin: 0.95rem 0 1rem 0;
+        box-shadow: 0 8px 22px rgba(185, 28, 28, 0.28);
+    }
+    .alert-red-badge {
+        display: inline-block;
+        background-color: #FEE2E2;
+        color: #991B1B;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        padding: 3px 10px;
+        border-radius: 20px;
+        margin-bottom: 0.45rem;
+    }
+    .alert-red-title {
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: #FFFFFF;
+        margin: 0 0 0.4rem 0;
+        line-height: 1.35;
+    }
+    .alert-red-text {
+        font-size: 0.88rem;
+        color: #FEE2E2;
+        margin: 0 0 0.75rem 0;
+        line-height: 1.5;
+    }
+    .alert-red-cta {
+        display: inline-block;
+        background-color: #FEF2F2;
+        color: #991B1B !important;
+        border: 1.5px solid #FCA5A5;
+        font-weight: 800;
+        font-size: 0.86rem;
+        padding: 0.55rem 1.25rem;
+        border-radius: 8px;
+        text-decoration: none !important;
+    }
+    .alert-red-cta:hover {
+        background-color: #FFFFFF;
+    }
     .upsell-banner {
         background: linear-gradient(135deg, #0F293A 0%, #1B3B52 100%);
         border: 2px solid #C59B27;
@@ -1840,6 +1904,7 @@ if "resultado_auditoria" in st.session_state:
     dif_mensal = str(df_fin.loc[df_fin["Metrica_Financeira"].str.contains("Diferença Mensal"), "Valor_Estimado"].tolist().pop())
     tempo_card = tempo_liq.split("(").pop().replace(")", "") if "(" in tempo_liq else tempo_liq
     faixa_tempo_previa = _formatar_faixa_tempo_previa(tempo_card)
+    qtd_alertas = int(df_vinculos["Status_Auditoria"].str.contains("ERRO|ALERTA|ATENÇÃO", na=False).sum())
 
     col1, col2, col3 = st.columns(3)
     with col1:
@@ -1847,16 +1912,19 @@ if "resultado_auditoria" in st.session_state:
         sub_c1 = "Períodos concomitantes já descontados" if modo_pago else "🔒 Total exato bloqueado (faixa estimada)"
         st.markdown(f'<div class="metric-card"><div class="metric-label">Tempo Líquido Apurado</div><div class="metric-value">{val_c1}</div><div class="metric-sub">{sub_c1}</div></div>', unsafe_allow_html=True)
     with col2:
-        val_c2 = rmi_comum if modo_pago else "R$ ••••,••"
-        sub_c2 = "Projeção com coeficiente atual" if modo_pago else "🔒 Disponível no Dossiê Completo"
-        st.markdown(f'<div class="metric-card"><div class="metric-label">Estimativa Regra Geral</div><div class="metric-value">{val_c2}</div><div class="metric-sub">{sub_c2}</div></div>', unsafe_allow_html=True)
+        if modo_pago:
+            st.markdown(f'<div class="metric-card"><div class="metric-label">Estimativa Regra Geral</div><div class="metric-value">{rmi_comum}</div><div class="metric-sub">Projeção com coeficiente atual</div></div>', unsafe_allow_html=True)
+        else:
+            classe_alerta = "danger" if qtd_alertas > 0 else ""
+            txt_pend = f"{qtd_alertas} pendência(s) crítica(s)" if qtd_alertas > 0 else "Verificação necessária"
+            sub_pend = "⚠️ Risco de perder tempo ou valor no INSS" if qtd_alertas > 0 else "🔒 Auditoria completa bloqueada"
+            st.markdown(f'<div class="metric-card {classe_alerta}"><div class="metric-label">🚨 Pendências no CNIS</div><div class="metric-value">{txt_pend}</div><div class="metric-sub">{sub_pend}</div></div>', unsafe_allow_html=True)
     with col3:
         val_c3 = rmi_pcd if modo_pago else "R$ ••••,••"
-        sub_c3 = f"{dif_mensal} vs. Regra Geral" if modo_pago else "🔒 Cálculo LC 142/2013 bloqueado"
-        st.markdown(f'<div class="metric-card highlight"><div class="metric-label">Potencial Regra PCD (LC 142)</div><div class="metric-value">{val_c3}</div><div class="metric-sub">{sub_c3}</div></div>', unsafe_allow_html=True)
+        sub_c3 = f"{dif_mensal} vs. Regra Geral" if modo_pago else "🔒 Cálculo Regra Geral e PCD bloqueados"
+        st.markdown(f'<div class="metric-card highlight"><div class="metric-label">Valor Estimado do Benefício</div><div class="metric-value">{val_c3}</div><div class="metric-sub">{sub_c3}</div></div>', unsafe_allow_html=True)
 
     if not modo_pago:
-        qtd_alertas = df_vinculos["Status_Auditoria"].str.contains("ERRO|ALERTA|ATENÇÃO").sum()
         col_emp = next(
             (c for c in df_vinculos.columns if "empresa" in c.lower() or "empregador" in c.lower() or "nome" in c.lower()),
             df_vinculos.columns[0],
@@ -1865,24 +1933,41 @@ if "resultado_auditoria" in st.session_state:
             _primeiro_nome_empresa(val) for val in df_vinculos[col_emp].dropna().tolist()
         ]
 
+        if qtd_alertas > 0:
+            titulo_alerta_red = f"🚨 ATENÇÃO: Encontramos {qtd_alertas} pendência(s) / inconsistência(s) em {len(df_vinculos)} vínculo(s) do seu CNIS!"
+            corpo_alerta_red = (
+                "Essas pendências podem fazer o <strong>INSS desconsiderar períodos trabalhados</strong>, travar o seu pedido em exigência "
+                "por meses ou reduzir o valor mensal da sua aposentadoria. Os detalhes de <strong>quais empresas estão com problema</strong>, "
+                "<strong>qual é o indicador oculto</strong> e <strong>como corrigir cada erro no Meu INSS</strong> estão bloqueados nesta prévia."
+            )
+        else:
+            titulo_alerta_red = f"🚨 ATENÇÃO: Seu CNIS possui {len(df_vinculos)} vínculo(s) que exigem auditoria de indicadores e salários!"
+            corpo_alerta_red = (
+                "Mesmo sem erro aparente na leitura inicial, vínculos sem data de saída, contribuições abaixo do mínimo ou salários desde 1994 "
+                "podem <strong>reduzir o valor do seu benefício no INSS</strong> se não forem conferidos antes do pedido."
+            )
+
         if email_logado:
             st.markdown(f"""
-            <div class="upsell-banner">
-                <h4 style="margin:0 0 0.3rem 0; color:#F3D06B;">⚠️ Encontramos {len(df_vinculos)} vínculo(s) e {qtd_alertas} alerta(s) no seu CNIS — Desbloqueie os 6 serviços completos</h4>
-                <p style="margin:0 0 0.6rem 0; font-size:0.88rem; color:#E2E8F0;">Conta conectada: <strong>{email_logado}</strong>. Para visualizar o <strong>tempo exato de contribuição</strong>, os dados completos de cada vínculo (admissão, demissão, dias totais, dias pré-reforma, potencial especial, status da auditoria e indicadores), o cálculo desde 1994 e baixar o <strong>PDF + Excel</strong>, libere seu acesso abaixo:</p>
-                <a href="{link_avulso_atual}" target="_blank" class="plan-cta cta-gold" style="display:inline-block; padding:0.55rem 1.3rem;">🔓 Desbloquear Dossiê Completo Agora — {preco_avulso_txt}</a>
+            <div class="alert-red-box">
+                <div class="alert-red-badge">🚨 Alerta Crítico no Extrato CNIS</div>
+                <div class="alert-red-title">{titulo_alerta_red}</div>
+                <p class="alert-red-text">{corpo_alerta_red}<br><br>Conta conectada: <strong>{email_logado}</strong>. Desbloqueie agora os <strong>6 serviços completos</strong> (tempo exato, datas, indicadores, plano de ação no INSS e PDF + Excel):</p>
+                <a href="{link_avulso_atual}" target="_blank" class="alert-red-cta">🔓 Ver Minhas Pendências e Como Corrigir Agora — {preco_avulso_txt}</a>
             </div>
             """, unsafe_allow_html=True)
         else:
             st.markdown(f"""
-            <div class="upsell-banner">
-                <h4 style="margin:0 0 0.3rem 0; color:#F3D06B;">⚠️ Encontramos {len(df_vinculos)} vínculo(s) e {qtd_alertas} alerta(s) no seu CNIS — Cadastre-se e desbloqueie os 6 serviços</h4>
-                <p style="margin:0 0 0.5rem 0; font-size:0.88rem; color:#E2E8F0;">Na prévia gratuita exibimos apenas uma <strong>faixa estimada de tempo ({faixa_tempo_previa})</strong> e o <strong>primeiro nome das empresas</strong> identificadas. Para ver o total exato e todos os <strong>6 serviços da auditoria</strong>, crie sua conta gratuita e escolha o Dossiê Avulso ({preco_avulso_txt}) ou um dos Planos:</p>
-                <p style="margin:0 0 0.85rem 0; font-size:0.84rem; color:#F3D06B;">
-                    ⬅️ <strong>No computador:</strong> vá na <strong>barra lateral esquerda</strong> em <strong>"🔐 Área do Assinante" → "Criar Conta Grátis"</strong>.<br>
+            <div class="alert-red-box">
+                <div class="alert-red-badge">🚨 Alerta Crítico no Extrato CNIS</div>
+                <div class="alert-red-title">{titulo_alerta_red}</div>
+                <p class="alert-red-text">{corpo_alerta_red}</p>
+                <p style="margin:0 0 0.85rem 0; font-size:0.84rem; color:#FFFFFF; background:rgba(0,0,0,0.22); padding:0.65rem 0.8rem; border-radius:8px; border:1px solid rgba(254,202,202,0.4);">
+                    <strong>Para descobrir quais vínculos têm pendência e como resolver antes de pedir ao INSS:</strong><br>
+                    ⬅️ <strong>No computador:</strong> abra a <strong>barra lateral esquerda</strong> em <strong>"🔐 Área do Assinante" → "Criar Conta Grátis"</strong>.<br>
                     📱 <strong>No celular:</strong> abra o menu <strong>"🔐 ENTRAR NA CONTA OU CONFIGURAR PERFIL"</strong> acima e clique em <strong>"Criar Conta Grátis"</strong>.
                 </p>
-                <a href="#topo-pagina" class="plan-cta cta-gold" style="display:inline-block; padding:0.55rem 1.3rem;">👆 Ir para o Cadastro (Área do Assinante)</a>
+                <a href="#topo-pagina" class="alert-red-cta">👆 Cadastrar e Desbloquear Auditoria Completa</a>
             </div>
             """, unsafe_allow_html=True)
 
@@ -1915,7 +2000,14 @@ if "resultado_auditoria" in st.session_state:
         with tab0:
             st.info(msg_bloqueio_servico)
         with tab1:
-            st.info(msg_bloqueio_servico)
+            if qtd_alertas > 0:
+                st.error(
+                    f"🚨 **ATENÇÃO: {qtd_alertas} pendência(s) encontrada(s) nos seus vínculos!** "
+                    "O detalhamento de cada vínculo com erro, datas de admissão/demissão, indicadores ocultos do INSS e o plano de ação "
+                    f"para regularizar estão bloqueados. Cadastre-se na **Área do Assinante** e adquira o **Dossiê Avulso ({preco_avulso_txt})** ou um dos **Planos** para visualizar."
+                )
+            else:
+                st.info(msg_bloqueio_servico)
         with tab2:
             st.info(f"🔒 Tempo de contribuição estimado na prévia: **{faixa_tempo_previa}**. Para saber o total exato em anos, meses e dias e o detalhamento pré/pós-reforma, efetue o cadastro e compre o Dossiê Avulso ou um dos Planos.")
         with tab3:
@@ -1925,6 +2017,17 @@ if "resultado_auditoria" in st.session_state:
         with tab5:
             st.info(msg_bloqueio_servico)
     else:
+        if qtd_alertas > 0:
+            st.markdown(f"""
+            <div class="alert-red-box">
+                <div class="alert-red-badge">🚨 Atenção Prioritária no INSS</div>
+                <div class="alert-red-title">Detectamos {qtd_alertas} pendência(s) / ponto(s) de atenção no seu CNIS</div>
+                <p class="alert-red-text" style="margin-bottom:0;">
+                    Confira abaixo na aba <strong>"📋 Auditoria de Vínculos"</strong> e no bloco vermelho do <strong>"📄 Parecer Executivo"</strong> quais empresas apresentam alerta e o passo a passo exato para regularizar no Meu INSS antes de protocolar o pedido.
+                </p>
+            </div>
+            """, unsafe_allow_html=True)
+
         tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
             "📄 Parecer Executivo", "📋 Auditoria de Vínculos", "⏱️ Resumo de Tempo",
             "🏭 Especial & GILRAT", "♿ Enquadramento PCD", "💰 Memória Financeira"
