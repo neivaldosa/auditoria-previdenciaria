@@ -205,6 +205,32 @@ def _carregar_prova_seguranca_b64() -> str:
     return ""
 
 
+def _primeiro_nome_empresa(nome_empresa: str) -> str:
+    if not nome_empresa:
+        return "Vínculo identificado"
+    limpo = re.sub(r"[^A-Za-zÀ-ÿ0-9\s]", " ", str(nome_empresa).upper()).strip()
+    ignorar = {
+        "CIA", "COMPANHIA", "GRUPO", "INSTITUICAO", "INSTITUIÇÃO",
+        "ASSOCIACAO", "ASSOCIAÇÃO", "FUNDACAO", "FUNDAÇÃO", "CONDOMINIO", "CONDOMÍNIO",
+    }
+    palavras = [p for p in limpo.split() if p not in ignorar]
+    if not palavras:
+        return "Vínculo identificado"
+    return palavras[0].capitalize()
+
+
+def _formatar_faixa_tempo_previa(tempo_texto: str) -> str:
+    m_anos = re.search(r"(\d+)\s*ano", str(tempo_texto).lower())
+    if not m_anos:
+        return "Faixa identificada no CNIS"
+    anos = int(m_anos.group(1))
+    if anos < 1:
+        return "Menos de 1 ano"
+    inicio = (anos // 3) * 3
+    fim = inicio + 3
+    return f"Entre {inicio} e {fim} anos"
+
+
 def _obter_gemini_api_key() -> str:
     chave = ""
     try:
@@ -691,7 +717,13 @@ components.html(f"""
 if retorno_mp_aprovado:
     nome_plano_retornado = PLANOS.get(plano_url, {}).get("titulo", plano_url or "Dossiê Completo")
     st.query_params.clear()
-    st.success(f"✅ Pagamento aprovado! Seu acesso ({nome_plano_retornado} — R$ {valor_conversao:.2f}) já foi confirmado. Clique em '🔄 Atualizar' na Área do Assinante se necessário.")
+    if plano_url == "PASSE_7D" or abs(valor_conversao - 39.90) < 0.05:
+        detalhe_retorno = "Seu **Passe de 7 Dias** está ativo! Envie o PDF do CNIS abaixo para gerar e baixar quantos dossiês quiser durante os próximos **7 dias**."
+    elif plano_url == "PASSE_30D" or abs(valor_conversao - 69.90) < 0.05:
+        detalhe_retorno = "Seu **Passe de 30 Dias** está ativo! Envie o PDF do CNIS abaixo para gerar e baixar quantos dossiês quiser durante os próximos **30 dias**."
+    else:
+        detalhe_retorno = "Seu **Dossiê Avulso** está liberado! Envie o PDF do CNIS abaixo para destravar os **6 serviços completos** e baixar o **PDF + Excel** agora mesmo."
+    st.success(f"✅ Pagamento aprovado ({nome_plano_retornado} — R$ {valor_conversao:.2f})! {detalhe_retorno} Se o status na Área do Assinante ainda não mudou, clique em '🔄 Atualizar'.")
 elif status_pgto == "pendente" or status_mp == "pending":
     st.query_params.clear()
     st.info("⏳ Seu pagamento está em processamento. Assim que for confirmado, seu acesso será liberado automaticamente.")
@@ -1713,6 +1745,21 @@ with st.container(key="menu_celular"):
             else:
                 st.error("Código ou cupom inválido.")
 
+if modo_pago:
+    dias_restantes_plano = (
+        acesso_supabase.get("dias_restantes")
+        or acesso_supabase.get("dias_disponiveis")
+        or acesso_supabase.get("dias")
+    )
+    tipo_acesso_sup = str(acesso_supabase.get("tipo_acesso") or "").upper()
+    if dias_restantes_plano is not None:
+        st.info(f"✅ **Acesso Ativo:** você possui **{dias_restantes_plano} dia(s) disponível(is)** no seu plano. Envie o PDF do CNIS abaixo para liberar os 6 serviços e baixar o Dossiê em PDF e Excel.")
+    elif tipo_acesso_sup in ("PASSE_7D", "PASSE_30D", "ILIMITADO") or st.session_state.get("plano_ativo") == "ILIMITADO":
+        prazo_txt = "7 dias" if tipo_acesso_sup == "PASSE_7D" else ("30 dias" if tipo_acesso_sup == "PASSE_30D" else "ilimitado")
+        st.info(f"✅ **Passe Ativo ({prazo_txt}):** todos os 6 serviços e downloads em PDF e Excel estão liberados para o seu CNIS.")
+    else:
+        st.info("✅ **Dossiê Completo Liberado:** envie o PDF do CNIS abaixo e clique em **'🚀 Executar Auditoria e Gerar Dossiê Completo'** para destravar os 6 serviços e baixar o **PDF + Excel**.")
+
 _html_lgpd_upload = (
     '<div class="lgpd-upload-header">'
     '<div class="lgpd-trigger-inline" tabindex="0" style="cursor:pointer;">'
@@ -1792,10 +1839,13 @@ if "resultado_auditoria" in st.session_state:
     rmi_pcd = str(df_fin.loc[df_fin["Metrica_Financeira"].str.contains("Aposentadoria PCD"), "Valor_Estimado"].tolist().pop())
     dif_mensal = str(df_fin.loc[df_fin["Metrica_Financeira"].str.contains("Diferença Mensal"), "Valor_Estimado"].tolist().pop())
     tempo_card = tempo_liq.split("(").pop().replace(")", "") if "(" in tempo_liq else tempo_liq
+    faixa_tempo_previa = _formatar_faixa_tempo_previa(tempo_card)
 
     col1, col2, col3 = st.columns(3)
     with col1:
-        st.markdown(f'<div class="metric-card"><div class="metric-label">Tempo Líquido Apurado</div><div class="metric-value">{tempo_card}</div><div class="metric-sub">Períodos concomitantes já descontados</div></div>', unsafe_allow_html=True)
+        val_c1 = tempo_card if modo_pago else faixa_tempo_previa
+        sub_c1 = "Períodos concomitantes já descontados" if modo_pago else "🔒 Total exato bloqueado (faixa estimada)"
+        st.markdown(f'<div class="metric-card"><div class="metric-label">Tempo Líquido Apurado</div><div class="metric-value">{val_c1}</div><div class="metric-sub">{sub_c1}</div></div>', unsafe_allow_html=True)
     with col2:
         val_c2 = rmi_comum if modo_pago else "R$ ••••,••"
         sub_c2 = "Projeção com coeficiente atual" if modo_pago else "🔒 Disponível no Dossiê Completo"
@@ -1807,28 +1857,27 @@ if "resultado_auditoria" in st.session_state:
 
     if not modo_pago:
         qtd_alertas = df_vinculos["Status_Auditoria"].str.contains("ERRO|ALERTA|ATENÇÃO").sum()
-        parecer_gratuito = (
-            f"DIAGNÓSTICO INICIAL (VERSÃO GRATUITA)\n\n"
-            f"1. TEMPO LÍQUIDO APURADO: {tempo_liq}\n"
-            f"2. AUDITORIA DE ALERTAS NO CNIS: Foram detectados {qtd_alertas} ponto(s) de atenção/pendência nos seus vínculos.\n"
-            f"   -> Os alertas estão listados na aba 'Alertas de Vínculos', mas o passo a passo de como resolver cada pendência no Meu INSS está retido na versão gratuita.\n\n"
-            f"3. CÁLCULOS FINANCEIROS, ESPECIAL E PCD: Bloqueados nesta prévia.\n"
-            f"   -> Cadastre-se primeiro em '🔐 Área do Assinante' (barra lateral esquerda no computador ou menu '🔐 ENTRAR NA CONTA OU CONFIGURAR PERFIL' no celular) para liberar o pagamento e o Dossiê Completo por {preco_avulso_txt}."
+        col_emp = next(
+            (c for c in df_vinculos.columns if "empresa" in c.lower() or "empregador" in c.lower() or "nome" in c.lower()),
+            df_vinculos.columns[0],
         )
+        nomes_empresas_previa = [
+            _primeiro_nome_empresa(val) for val in df_vinculos[col_emp].dropna().tolist()
+        ]
 
         if email_logado:
             st.markdown(f"""
             <div class="upsell-banner">
-                <h4 style="margin:0 0 0.3rem 0; color:#F3D06B;">⚠️ Encontramos {qtd_alertas} alerta(s) no seu CNIS — Desbloqueie agora e veja como corrigir + valor do benefício</h4>
-                <p style="margin:0 0 0.6rem 0; font-size:0.88rem; color:#E2E8F0;">Conta conectada: <strong>{email_logado}</strong>. Ao concluir o pagamento via Pix ou Cartão, o <strong>Plano de Ação no INSS</strong>, o cálculo desde 1994 e os arquivos <strong>PDF + Excel</strong> serão liberados automaticamente para este e-mail.</p>
+                <h4 style="margin:0 0 0.3rem 0; color:#F3D06B;">⚠️ Encontramos {len(df_vinculos)} vínculo(s) e {qtd_alertas} alerta(s) no seu CNIS — Desbloqueie os 6 serviços completos</h4>
+                <p style="margin:0 0 0.6rem 0; font-size:0.88rem; color:#E2E8F0;">Conta conectada: <strong>{email_logado}</strong>. Para visualizar o <strong>tempo exato de contribuição</strong>, os dados completos de cada vínculo (admissão, demissão, dias totais, dias pré-reforma, potencial especial, status da auditoria e indicadores), o cálculo desde 1994 e baixar o <strong>PDF + Excel</strong>, libere seu acesso abaixo:</p>
                 <a href="{link_avulso_atual}" target="_blank" class="plan-cta cta-gold" style="display:inline-block; padding:0.55rem 1.3rem;">🔓 Desbloquear Dossiê Completo Agora — {preco_avulso_txt}</a>
             </div>
             """, unsafe_allow_html=True)
         else:
             st.markdown(f"""
             <div class="upsell-banner">
-                <h4 style="margin:0 0 0.3rem 0; color:#F3D06B;">⚠️ Encontramos {qtd_alertas} alerta(s) no seu CNIS — Cadastre-se primeiro para liberar o pagamento</h4>
-                <p style="margin:0 0 0.5rem 0; font-size:0.88rem; color:#E2E8F0;">Para garantir que o pagamento fique vinculado à sua conta e libere o <strong>Dossiê Completo ({preco_avulso_txt})</strong> automaticamente, <strong>você precisa criar sua conta gratuita antes de pagar</strong>:</p>
+                <h4 style="margin:0 0 0.3rem 0; color:#F3D06B;">⚠️ Encontramos {len(df_vinculos)} vínculo(s) e {qtd_alertas} alerta(s) no seu CNIS — Cadastre-se e desbloqueie os 6 serviços</h4>
+                <p style="margin:0 0 0.5rem 0; font-size:0.88rem; color:#E2E8F0;">Na prévia gratuita exibimos apenas uma <strong>faixa estimada de tempo ({faixa_tempo_previa})</strong> e o <strong>primeiro nome das empresas</strong> identificadas. Para ver o total exato e todos os <strong>6 serviços da auditoria</strong>, crie sua conta gratuita e escolha o Dossiê Avulso ({preco_avulso_txt}) ou um dos Planos:</p>
                 <p style="margin:0 0 0.85rem 0; font-size:0.84rem; color:#F3D06B;">
                     ⬅️ <strong>No computador:</strong> vá na <strong>barra lateral esquerda</strong> em <strong>"🔐 Área do Assinante" → "Criar Conta Grátis"</strong>.<br>
                     📱 <strong>No celular:</strong> abra o menu <strong>"🔐 ENTRAR NA CONTA OU CONFIGURAR PERFIL"</strong> acima e clique em <strong>"Criar Conta Grátis"</strong>.
@@ -1837,15 +1886,44 @@ if "resultado_auditoria" in st.session_state:
             </div>
             """, unsafe_allow_html=True)
 
-        tab0, tab1, tab2 = st.tabs(["📄 Parecer Executivo (Prévia)", "📋 Alertas de Vínculos", "⏱️ Resumo de Tempo"])
+        st.markdown("### 🏢 Vínculos Identificados no seu CNIS (Prévia)")
+        st.caption(
+            "Para sua proteção e transparência, mostramos apenas o primeiro nome de cada empregador localizado. "
+            "Datas de admissão e demissão, dias totais, dias pré-reforma, potencial especial, status da auditoria e indicadores "
+            "são exibidos após o cadastro e a compra do Dossiê Avulso ou de um dos Planos."
+        )
+        for idx_emp, nome_curto in enumerate(nomes_empresas_previa, start=1):
+            st.markdown(f"- **{idx_emp}. {nome_curto}** — *Dados completos bloqueados (libere no dossiê ou plano)*")
+
+        st.markdown("---")
+        st.markdown("### 🔒 Os 6 Serviços Completos da Sua Auditoria")
+        msg_bloqueio_servico = (
+            f"🔒 Conteúdo bloqueado nesta prévia. Para visualizar esta análise completa — incluindo tempo exato de contribuição, "
+            f"datas de admissão/demissão, dias totais, dias pré-reforma, potencial especial, status da auditoria, indicadores "
+            f"e downloads em PDF + Excel — é necessário efetuar o cadastro na **Área do Assinante** e adquirir o "
+            f"**Dossiê Avulso ({preco_avulso_txt})** ou um dos **Planos (Passe 7 Dias ou Passe 30 Dias)**."
+        )
+
+        tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
+            "📄 1. Parecer Executivo",
+            "📋 2. Auditoria de Vínculos",
+            "⏱️ 3. Resumo de Tempo",
+            "🏭 4. Especial & GILRAT",
+            "♿ 5. Enquadramento PCD",
+            "💰 6. Memória Financeira",
+        ])
         with tab0:
-            st.text_area("Diagnóstico Resumido:", value=parecer_gratuito, height=230)
+            st.info(msg_bloqueio_servico)
         with tab1:
-            df_vinculos_free = df_vinculos.copy()
-            df_vinculos_free["Plano_Acao_INSS"] = f"🔒 Disponível no Dossiê Completo ({preco_avulso_txt})"
-            st.dataframe(df_vinculos_free, use_container_width=True)
+            st.info(msg_bloqueio_servico)
         with tab2:
-            st.dataframe(df_res, use_container_width=True)
+            st.info(f"🔒 Tempo de contribuição estimado na prévia: **{faixa_tempo_previa}**. Para saber o total exato em anos, meses e dias e o detalhamento pré/pós-reforma, efetue o cadastro e compre o Dossiê Avulso ou um dos Planos.")
+        with tab3:
+            st.info(msg_bloqueio_servico)
+        with tab4:
+            st.info(msg_bloqueio_servico)
+        with tab5:
+            st.info(msg_bloqueio_servico)
     else:
         tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
             "📄 Parecer Executivo", "📋 Auditoria de Vínculos", "⏱️ Resumo de Tempo",
@@ -1953,9 +2031,9 @@ st.markdown(f"""
             <div class="plan-price" style="color:#0F293A;">Grátis <span>/ prévia</span></div>
             <div class="dossie-pill-hint">✦ Veja o que o Dossiê destrava</div>
             <ul class="plan-list" style="color:#334155;">
-                <li>✅ Tempo líquido e leitura do CNIS</li>
-                <li>✅ Alerta de pendências nos vínculos</li>
-                <li>❌ Como resolver erros, RMI e PDF/Excel</li>
+                <li>✅ Faixa estimada de tempo e 1º nome das empresas</li>
+                <li>✅ Contagem de vínculos e alertas detectados</li>
+                <li>❌ Tempo exato, datas, indicadores, 6 serviços e PDF/Excel</li>
             </ul>
         </div>
         <div style="text-align:center; font-size:0.78rem; color:#64748B; font-weight:600; padding:0.45rem; background:#F1F5F9; border-radius:6px;">Ativo — Envie seu PDF acima</div>
