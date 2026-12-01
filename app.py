@@ -135,6 +135,40 @@ def aplicar_logo_todas_abas_excel(buffer_excel):
             img.height = 58
             ws.add_image(img, "A1")
 
+        for col_letter in ["B", "C", "D", "E", "F", "G", "H"]:
+            dim = ws.column_dimensions[col_letter]
+            atual = dim.width or 14
+            if col_letter == "B":
+                dim.width = max(atual, 44)
+            elif col_letter == "C":
+                dim.width = max(atual, 62)
+            else:
+                dim.width = max(atual, 24)
+
+        for r_idx in range(4, ws.max_row + 1):
+            maior_linhas = 1
+            for c_idx in range(1, ws.max_column + 1):
+                cel = ws.cell(row=r_idx, column=c_idx)
+                if isinstance(cel.value, str) and cel.value.strip():
+                    cel.alignment = Alignment(
+                        horizontal="left",
+                        vertical="center",
+                        wrap_text=True,
+                    )
+                    col_l = ws.cell(row=4, column=c_idx).column_letter
+                    larg_c = ws.column_dimensions[col_l].width or 20
+                    chars_por_linha = max(int(larg_c * 0.92), 14)
+                    linhas_cel = sum(
+                        max((len(p) + chars_por_linha - 1) // chars_por_linha, 1)
+                        for p in cel.value.split("\n")
+                    )
+                    if linhas_cel > maior_linhas:
+                        maior_linhas = linhas_cel
+            altura_base = 34 if r_idx == 4 else 18
+            altura_calc = max(altura_base, maior_linhas * 14.5 + 6)
+            if (ws.row_dimensions[r_idx].height or 0) < altura_calc:
+                ws.row_dimensions[r_idx].height = altura_calc
+
         ws.freeze_panes = "A5"
 
         if idx_aba == 0:
