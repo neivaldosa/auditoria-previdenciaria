@@ -1,5 +1,6 @@
 from copy import copy
-from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
 
 def preencher_tabela_simulacoes_tempo_liquido(ws, simulacoes: list[dict]):
     navy_fill = PatternFill("solid", fgColor="0F293A")
@@ -56,9 +57,22 @@ def preencher_tabela_simulacoes_tempo_liquido(ws, simulacoes: list[dict]):
     ws.column_dimensions["G"].width = 22
     ws.column_dimensions["H"].width = 34
     ws.column_dimensions["I"].width = 110
-  from openpyxl.styles import Border, Side
 
-def montar_parecer_final_estruturado(ws, dados_segurado: dict, pendencias: list[tuple], simulacoes: list[dict]):
+
+def montar_parecer_final_estruturado(
+    ws,
+    dados_segurado: dict,
+    pendencias: list[tuple],
+    simulacoes: list[dict],
+):
+    # Limpa conteúdo antigo abaixo do cabeçalho (linhas 4+)
+    for r in range(4, ws.max_row + 5):
+        for c in range(1, 10):
+            cell = ws.cell(r, c)
+            cell.value = None
+            cell.fill = PatternFill(fill_type=None)
+            cell.border = Border()
+
     navy_fill = PatternFill("solid", fgColor="0F293A")
     sub_navy_fill = PatternFill("solid", fgColor="1E3A5F")
     cream_fill = PatternFill("solid", fgColor="FFFDF5")
@@ -92,13 +106,12 @@ def montar_parecer_final_estruturado(ws, dados_segurado: dict, pendencias: list[
             cell.alignment = Alignment(horizontal="left", vertical="center", indent=1)
         ws.row_dimensions[row_idx].height = 24
 
-    # Bloco 1: Identificação e resumo
     secao(5, "1. IDENTIFICAÇÃO DO SEGURADO E TEMPO LÍQUIDO APURADO")
     linhas_b1 = [
-        ("Segurado(a)", dados_segurado["nome"], "Idade / Nascimento", dados_segurado["nascimento_idade"]),
-        ("Tempo Líquido Comprovado", dados_segurado["tempo_liquido"], "Desconto Concomitância", dados_segurado["concomitancia"]),
-        ("Média Salarial (100% Geral)", dados_segurado["media_100"], "Média 80% Maiores (PCD)", dados_segurado["media_pcd_teto"]),
-        ("Perfil / Ambiente Informado", dados_segurado["ambiente"], "Status Geral do CNIS", dados_segurado["status_cnis"]),
+        ("Segurado(a)", dados_segurado.get("nome", "-"), "Idade / Nascimento", dados_segurado.get("nascimento_idade", "-")),
+        ("Tempo Líquido Comprovado", dados_segurado.get("tempo_liquido", "-"), "Desconto Concomitância", dados_segurado.get("concomitancia", "-")),
+        ("Média Salarial (100% Geral)", dados_segurado.get("media_100", "-"), "Média 80% Maiores (PCD)", dados_segurado.get("media_pcd_teto", "-")),
+        ("Perfil / Ambiente Informado", dados_segurado.get("ambiente", "-"), "Status Geral do CNIS", dados_segurado.get("status_cnis", "-")),
     ]
     for offset, (k1, v1, k2, v2) in enumerate(linhas_b1, start=6):
         fill = cream_fill if offset % 2 == 0 else white_fill
@@ -115,7 +128,6 @@ def montar_parecer_final_estruturado(ws, dados_segurado: dict, pendencias: list[
             cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1 if c in (2, 4) else 0)
         ws.row_dimensions[offset].height = 24
 
-    # Bloco 2: Pendências
     secao(11, "2. PENDÊNCIAS E PROVIDÊNCIAS PRIORITÁRIAS NO MEU INSS")
     for idx_h, h in enumerate(["Vínculo / Empresa", "Ocorrência Identificada", "Gravidade", "Impacto no Cálculo", "Plano de Ação Recomendado"], start=2):
         cell = ws.cell(12, idx_h, h)
@@ -147,7 +159,6 @@ def montar_parecer_final_estruturado(ws, dados_segurado: dict, pendencias: list[
                 cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1 if col_i == 2 else 0)
         ws.row_dimensions[idx_p].height = 38
 
-    # Bloco 3: Modalidades
     secao(16, "3. PROJEÇÃO COMPARATIVA POR MODALIDADE DE APOSENTADORIA")
     for idx_h, h in enumerate(["Modalidade de Aposentadoria", "Base Legal", "Previsão / Tempo Faltante", "RMI Estimada (Hoje)", "Requisitos e Observações Técnicas"], start=2):
         cell = ws.cell(17, idx_h, h)
@@ -173,7 +184,6 @@ def montar_parecer_final_estruturado(ws, dados_segurado: dict, pendencias: list[
             )
         ws.row_dimensions[idx_m].height = 42
 
-    # Bloco 4: Conclusões
     secao(23, "4. CONCLUSÃO TÉCNICA E DIRETRIZES ESTRATÉGICAS")
     conclusoes = [
         ("Enquadramento Especial (PPP)", "Com o perfil Administrativo/Escritório informado, não há conversão de tempo especial (fator 1,4). Caso possua PPP técnico comprovando exposição habitual a agentes nocivos antes de 13/11/2019, o tempo líquido poderá ser recalculado."),
@@ -192,3 +202,17 @@ def montar_parecer_final_estruturado(ws, dados_segurado: dict, pendencias: list[
             cell.border = grid_border
             cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1 if c == 2 else 0)
         ws.row_dimensions[idx_c].height = 38
+
+    ws.column_dimensions["A"].width = 4
+    ws.column_dimensions["B"].width = 34
+    ws.column_dimensions["C"].width = 34
+    ws.column_dimensions["D"].width = 22
+    ws.column_dimensions["E"].width = 28
+    ws.column_dimensions["F"].width = 62
+
+
+def aplicar_layout_dossie_workbook(wb, simulacoes: list[dict], dados_segurado: dict, pendencias: list[tuple]):
+    if "2. ⏱️ TEMPO LÍQUIDO" in wb.sheetnames:
+        preencher_tabela_simulacoes_tempo_liquido(wb["2. ⏱️ TEMPO LÍQUIDO"], simulacoes)
+    if "6. ✅ PARECER FINAL" in wb.sheetnames:
+        montar_parecer_final_estruturado(wb["6. ✅ PARECER FINAL"], dados_segurado, pendencias, simulacoes)
