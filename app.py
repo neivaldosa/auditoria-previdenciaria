@@ -1167,17 +1167,17 @@ st.markdown("""
         margin: 0.65rem 0 1rem 0;
     }
     .apos-card {
-        background: #FFFFFF;
-        border: 1.5px solid #FCA5A5;
-        border-left: 5px solid #DC2626;
+        background: #FDF5F5;
+        border: 1px solid #F5D0D0;
+        border-left: 5px solid #B92D2D;
         border-radius: 10px;
         padding: 0.9rem 1rem;
-        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.08);
+        box-shadow: 0 3px 10px rgba(185, 45, 45, 0.06);
     }
     .apos-title {
         font-size: 0.94rem;
         font-weight: 800;
-        color: #991B1B;
+        color: #B92D2D;
         margin-bottom: 0.35rem;
     }
     .apos-meta {
@@ -1188,15 +1188,15 @@ st.markdown("""
     .apos-pend-title {
         font-size: 0.75rem;
         font-weight: 800;
-        color: #DC2626;
+        color: #B92D2D;
         text-transform: uppercase;
         margin-top: 0.45rem;
         margin-bottom: 0.2rem;
     }
     .apos-pend-item {
         font-size: 0.79rem;
-        color: #B91C1C;
-        font-weight: 700;
+        color: #334155;
+        font-weight: 600;
         margin-bottom: 0.16rem;
         line-height: 1.35;
     }
