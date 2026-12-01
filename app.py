@@ -533,10 +533,8 @@ PLANOS = {
 
 
 def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
-    """Cria a preferência no Mercado Pago Checkout Pro com notification_url e back_urls
+    """Cria a preferência no Mercado Pago Checkout Pro via REST (sem SDK externo)
     e retorna a URL de pagamento (init_point)."""
-    import mercadopago
-
     if plano_id not in PLANOS:
         raise ValueError(f"Plano inválido: {plano_id}")
 
@@ -553,12 +551,6 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
         )
     ).strip()
 
-    sdk = mercadopago.SDK(access_token)
-
-    url_sucesso = f"{base_url}/?pagamento=aprovado&plano={plano_id}&valor={valor:.2f}"
-    url_falha = f"{base_url}/?pagamento=falha&plano={plano_id}"
-    url_pendente = f"{base_url}/?pagamento=pendente&plano={plano_id}"
-
     preference_data = {
         "items": [
             {
@@ -574,16 +566,26 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
         },
         "notification_url": webhook_url,
         "back_urls": {
-            "success": url_sucesso,
-            "failure": url_falha,
-            "pending": url_pendente,
+            "success": f"{base_url}/?pagamento=aprovado&plano={plano_id}&valor={valor:.2f}",
+            "failure": f"{base_url}/?pagamento=falha&plano={plano_id}",
+            "pending": f"{base_url}/?pagamento=pendente&plano={plano_id}",
         },
         "auto_return": "approved",
         "external_reference": f"{email_usuario}|{plano_id}",
     }
 
-    resposta = sdk.preference().create(preference_data)
-    return resposta["response"]["init_point"]
+    req = urllib.request.Request(
+        url="https://api.mercadopago.com/checkout/preferences",
+        data=json.dumps(preference_data).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        dados = json.loads(resp.read().decode("utf-8"))
+        return dados["init_point"]
 
 def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fallback: str) -> str:
     """Retorna a URL dinâmica com notification_url quando logado; senão mantém o link fallback."""
