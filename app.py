@@ -1,3 +1,4 @@
+```python
 import io
 import os
 import re
@@ -140,8 +141,8 @@ def aplicar_logo_todas_abas_excel(buffer_excel):
 
             cel_dica = ws.cell(row=linha_ini, column=3)
             cel_dica.value = (
-                "💡 DICA DE NAVEGAÇÃO: Esta planilha possui 6 ABAS COLORIDAS na barra inferior "
-                "(Tempo Líquido, Especial, PCD, Valor RMI e Parecer Final). Clique nas guias lá embaixo para ver seu dossiê completo!"
+                "💡 DICA DE NAVEGAÇÃO: Esta planilha possui ABAS COLORIDAS na barra inferior "
+                "(Tempo Líquido, Especial, PCD, Valor RMI, Parecer Final e Cenários). Clique nas guias lá embaixo para ver seu dossiê completo!"
             )
             cel_dica.fill = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
             cel_dica.font = Font(name="Calibri", size=11, bold=True, color="92400E")
@@ -306,7 +307,6 @@ def _responder_duvida_inss(pergunta: str, historico: list[dict] | None = None) -
 
     prompt = f"{instrucoes}\n\n{contexto_conversa}Usuário: {pergunta}\nGemini:"
 
-    # 1) Plano A: SDK google-genai
     try:
         from google import genai
 
@@ -321,7 +321,6 @@ def _responder_duvida_inss(pergunta: str, historico: list[dict] | None = None) -
     except Exception:
         pass
 
-    # 2) Plano B: chamada REST direta com x-goog-api-key
     url = (
         "https://generativelanguage.googleapis.com/v1beta/"
         "models/gemini-3.8-flash:generateContent"
@@ -533,8 +532,6 @@ PLANOS = {
 
 
 def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
-    """Cria a preferência no Mercado Pago Checkout Pro via REST
-    e retorna a URL de pagamento (init_point)."""
     if plano_id not in PLANOS:
         raise ValueError(f"Plano inválido: {plano_id}")
 
@@ -593,8 +590,8 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
         detalhe = e.read().decode("utf-8", errors="ignore")
         raise RuntimeError(f"HTTP {e.code}: {detalhe}")
 
+
 def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fallback: str) -> str:
-    """Retorna a URL dinâmica com notification_url quando logado; senão mantém o link fallback."""
     if not email_usuario:
         return link_fallback
     try:
@@ -602,6 +599,7 @@ def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fall
     except Exception as e:
         st.toast(f"Falha preferência {plano_id}: {e}")
         return link_fallback
+
 
 _secrets_acesso = st.secrets.get("codigos_acesso", {})
 CODIGOS_DOSSIE_AVULSO = {c.strip().upper() for c in _secrets_acesso.get("dossie_avulso", [])}
@@ -920,14 +918,6 @@ st.markdown("""
         margin-bottom: 0.75rem;
         box-shadow: 0 3px 10px rgba(197, 155, 39, 0.12);
     }
-    .sidebar-title-gold {
-        font-size: 0.85rem;
-        font-weight: 700;
-        color: #F3D06B !important;
-        margin-bottom: 0.3rem;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-    }
     .sidebar-title {
         font-size: 0.85rem;
         font-weight: 800;
@@ -1170,6 +1160,46 @@ st.markdown("""
         color: #B91C1C;
         font-weight: 700;
     }
+    .apos-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+        margin: 0.65rem 0 1rem 0;
+    }
+    .apos-card {
+        background: #FFFFFF;
+        border: 1.5px solid #FCA5A5;
+        border-left: 5px solid #DC2626;
+        border-radius: 10px;
+        padding: 0.9rem 1rem;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.08);
+    }
+    .apos-title {
+        font-size: 0.94rem;
+        font-weight: 800;
+        color: #991B1B;
+        margin-bottom: 0.35rem;
+    }
+    .apos-meta {
+        font-size: 0.82rem;
+        color: #0F293A;
+        margin-bottom: 0.22rem;
+    }
+    .apos-pend-title {
+        font-size: 0.75rem;
+        font-weight: 800;
+        color: #DC2626;
+        text-transform: uppercase;
+        margin-top: 0.45rem;
+        margin-bottom: 0.2rem;
+    }
+    .apos-pend-item {
+        font-size: 0.79rem;
+        color: #B91C1C;
+        font-weight: 700;
+        margin-bottom: 0.16rem;
+        line-height: 1.35;
+    }
     .alert-red-box {
         background: linear-gradient(135deg, #7F1D1D 0%, #991B1B 100%);
         border: 2px solid #F87171;
@@ -1218,14 +1248,6 @@ st.markdown("""
     }
     .alert-red-cta:hover {
         background-color: #FFFFFF;
-    }
-    .upsell-banner {
-        background: linear-gradient(135deg, #0F293A 0%, #1B3B52 100%);
-        border: 2px solid #C59B27;
-        border-radius: 10px;
-        padding: 1.2rem 1.5rem;
-        color: #FFFFFF;
-        margin: 1rem 0;
     }
     .save-warning-box {
         background: linear-gradient(135deg, #0F293A 0%, #16364D 100%);
@@ -1308,7 +1330,6 @@ st.markdown("""
         color: #0F293A !important;
     }
 
-    /* Caixa lateral interativa de Dúvidas INSS */
     .st-key-caixa_lateral_inss {
         position: fixed !important;
         top: 24px !important;
@@ -1356,7 +1377,6 @@ st.markdown("""
         color: #F3D06B !important;
     }
 
-    /* Pop-up de Resultados do Dossiê / Planos (hover + clique/foco) */
     .dossie-trigger-card {
         position: relative;
         cursor: pointer;
@@ -1401,7 +1421,6 @@ st.markdown("""
         border-color: rgba(197, 155, 39, 0.55);
     }
 
-    /* Pop-up de Segurança & LGPD (hover + clique/foco) */
     .lgpd-trigger-wrap {
         position: relative;
         display: block;
@@ -1554,7 +1573,8 @@ st.markdown("""
             line-height: 1.3 !important;
         }
         .pricing-grid,
-        .feature-grid {
+        .feature-grid,
+        .apos-grid {
             grid-template-columns: 1fr !important;
             gap: 0.7rem !important;
         }
@@ -1563,14 +1583,6 @@ st.markdown("""
         }
         .metric-value {
             font-size: 1.25rem !important;
-        }
-        .upsell-banner {
-            padding: 0.95rem 1rem !important;
-        }
-        .upsell-banner .plan-cta {
-            display: block !important;
-            width: 100% !important;
-            box-sizing: border-box !important;
         }
         .stButton > button,
         .stDownloadButton > button,
@@ -1608,11 +1620,6 @@ st.markdown("""
             width: auto !important;
             max-width: none !important;
             max-height: calc(100vh - 24px) !important;
-        }
-    }
-    @media (min-width: 769px) {
-        .apenas-celular {
-            display: none !important;
         }
     }
 </style>
@@ -1676,7 +1683,6 @@ POPUP_DOSSIE_HTML = (
     + '</div>'
     '</div>'
 )
-
 
 _img_hero_html = (
     f'<img src="data:image/png;base64,{_logo_b64}" class="hero-logo" style="width:76px; height:76px; border-radius:10px; border:1.5px solid #C59B27; flex-shrink:0;" />'
@@ -1841,12 +1847,12 @@ if modo_pago:
     )
     tipo_acesso_sup = str(acesso_supabase.get("tipo_acesso") or "").upper()
     if dias_restantes_plano is not None:
-        st.info(f"✅ **Acesso Ativo:** você possui **{dias_restantes_plano} dia(s) disponível(is)** no seu plano. Envie o PDF do CNIS abaixo para liberar os 6 serviços e baixar o Dossiê em PDF e Excel.")
+        st.info(f"✅ **Acesso Ativo:** você possui **{dias_restantes_plano} dia(s) disponível(is)** no seu plano. Envie o PDF do CNIS abaixo para liberar os serviços e baixar o Dossiê em PDF e Excel.")
     elif tipo_acesso_sup in ("PASSE_7D", "PASSE_30D", "ILIMITADO") or st.session_state.get("plano_ativo") == "ILIMITADO":
         prazo_txt = "7 dias" if tipo_acesso_sup == "PASSE_7D" else ("30 dias" if tipo_acesso_sup == "PASSE_30D" else "ilimitado")
-        st.info(f"✅ **Passe Ativo ({prazo_txt}):** todos os 6 serviços e downloads em PDF e Excel estão liberados para o seu CNIS.")
+        st.info(f"✅ **Passe Ativo ({prazo_txt}):** todos os serviços e downloads em PDF e Excel estão liberados para o seu CNIS.")
     else:
-        st.info("✅ **Dossiê Completo Liberado:** envie o PDF do CNIS abaixo e clique em **'🚀 Executar Auditoria e Gerar Dossiê Completo'** para destravar os 6 serviços e baixar o **PDF + Excel**.")
+        st.info("✅ **Dossiê Completo Liberado:** envie o PDF do CNIS abaixo e clique em **'🚀 Executar Auditoria e Gerar Dossiê Completo'** para destravar os serviços e baixar o **PDF + Excel**.")
 
 _html_lgpd_upload = (
     '<div class="lgpd-upload-header">'
@@ -1894,7 +1900,7 @@ if arquivo_pdf is not None:
             tmp_pdf.close()
 
             try:
-                criar_pdf_executivo(caminho_pdf_relatorio, df_res, df_fin, parecer_texto)
+                criar_pdf_executivo(caminho_pdf_relatorio, df_res, df_fin, parecer_texto, abas_completas=abas)
                 with open(caminho_pdf_relatorio, "rb") as f_pdf:
                     bytes_pdf = f_pdf.read()
             finally:
@@ -1922,6 +1928,7 @@ if "resultado_auditoria" in st.session_state:
     df_vinculos = abas["1. 📋 CNIS EXTRAÍDO"]
     df_res = abas["2. ⏱️ TEMPO LÍQUIDO"]
     df_fin = abas["5. 💰 VALOR ESTIMADO (RMI)"]
+    df_cenarios = abas.get("7. 📊 CENÁRIOS E PENDÊNCIAS", pd.DataFrame())
     tempo_liq = str(df_res.loc[df_res["Indicador"] == "TEMPO LÍQUIDO DE CONTRIBUIÇÃO (COMUM)", "Valor"].tolist().pop())
     rmi_comum = str(df_fin.loc[df_fin["Metrica_Financeira"].str.contains("Regra Comum"), "Valor_Estimado"].tolist().pop())
     rmi_pcd = str(df_fin.loc[df_fin["Metrica_Financeira"].str.contains("Aposentadoria PCD"), "Valor_Estimado"].tolist().pop())
@@ -1947,6 +1954,33 @@ if "resultado_auditoria" in st.session_state:
         val_c3 = rmi_pcd if modo_pago else "R$ ••••,••"
         sub_c3 = f"{dif_mensal} vs. Regra Geral" if modo_pago else "🔒 Cálculo Regra Geral e PCD bloqueados"
         st.markdown(f'<div class="metric-card highlight"><div class="metric-label">Valor Estimado do Benefício</div><div class="metric-value">{val_c3}</div><div class="metric-sub">{sub_c3}</div></div>', unsafe_allow_html=True)
+
+    # Blocos por tipo de aposentadoria com tempo, estimativa de valor e pendências em vermelho
+    if not df_cenarios.empty:
+        st.markdown("### 🚨 Comparativo por Tipo de Aposentadoria, Valor Estimado e O que Falta")
+        cards_apos_html = ['<div class="apos-grid">']
+        for _, row_c in df_cenarios.iterrows():
+            mod_nome = str(row_c.get("Modalidade", ""))
+            t_est = str(row_c.get("Tempo_Estimado", "")) if modo_pago else "🔒 Bloqueado na prévia"
+            v_est = str(row_c.get("Estimativa_Valor", "")) if modo_pago else "R$ ••••,•• (bloqueado)"
+            pend_bruta = str(row_c.get("Pendencias_Criticas", ""))
+            if modo_pago:
+                itens_p = [p.strip() for p in pend_bruta.split("|") if p.strip()]
+            else:
+                qtd_p = len([p.strip() for p in pend_bruta.split("|") if p.strip()])
+                itens_p = [f"🚨 {qtd_p} pendência(s) / requisito(s) em vermelho — desbloqueie no Dossiê ou Plano"]
+            itens_html = "".join(f'<div class="apos-pend-item">• {ip}</div>' for ip in itens_p)
+            cards_apos_html.append(f"""
+            <div class="apos-card">
+                <div class="apos-title">{mod_nome}</div>
+                <div class="apos-meta"><strong>⏱️ Tempo / Projeção:</strong> {t_est}</div>
+                <div class="apos-meta"><strong>💰 Estimativa de Valor:</strong> {v_est}</div>
+                <div class="apos-pend-title">🔴 Pendências / O que falta:</div>
+                {itens_html}
+            </div>
+            """)
+        cards_apos_html.append("</div>")
+        st.markdown("".join(cards_apos_html), unsafe_allow_html=True)
 
     if not modo_pago:
         col_emp = next(
@@ -2063,8 +2097,8 @@ if "resultado_auditoria" in st.session_state:
             nome_seg = m_seg.group(1).strip() if m_seg else "SEGURADO AUDITADO"
             idade_seg = m_idade.group(1).strip() if m_idade else "-"
 
-            b1 = re.search(r"1\.\s*TEMPO LÍQUIDO DE CONTRIBUIÇÃO\s*\n(.*?)(?=\n\s*2\.|\Z)", parecer_texto, re.S)
-            b2 = re.search(r"2\.\s*PENDÊNCIAS NO MEU INSS\s*\n(.*?)(?=\n\s*3\.|\Z)", parecer_texto, re.S)
+            b1 = re.search(r"1\.\s*TEMPO LÍQUIDO DE CONTRIBUIÇÃO\s*\n(.*?)(?=\n\s*2\.|\n\s*BLOCOS POR TIPO|\Z)", parecer_texto, re.S)
+            b2 = re.search(r"2\.\s*PENDÊNCIAS NO MEU INSS\s*\n(.*?)(?=\n\s*BLOCOS POR TIPO|\n\s*3\.|\Z)", parecer_texto, re.S)
             b3 = re.search(r"3\.\s*ANÁLISE ESPECIAL E PCD.*?\n(.*)", parecer_texto, re.S)
 
             txt_b1 = b1.group(1).strip().replace("\n", "<br>") if b1 else parecer_texto.replace("\n", "<br>")
@@ -2072,7 +2106,7 @@ if "resultado_auditoria" in st.session_state:
             txt_b3 = b3.group(1).strip().replace("\n", "<br>") if b3 else "-"
 
             c1 = f'<div style="background:#F3F6FA; border:1px solid #DCE3EC; border-left:5px solid #0F293A; border-radius:8px; padding:0.9rem 1.1rem; margin-bottom:0.85rem;"><div style="font-size:0.8rem; font-weight:800; color:#0F293A; margin-bottom:0.3rem; text-transform:uppercase;"><span style="background:#0F293A; color:#FFFFFF; padding:2px 7px; border-radius:4px; font-size:0.7rem; margin-right:6px;">TEMPO COMPROVADO</span>1. Tempo Líquido de Contribuição Apurado</div><div style="font-size:0.88rem; color:#334155; line-height:1.5;">{txt_b1}</div></div>'
-            c2 = f'<div style="background:#FDF5F5; border:1px solid #F5D0D0; border-left:5px solid #B92D2D; border-radius:8px; padding:0.9rem 1.1rem; margin-bottom:0.85rem;"><div style="font-size:0.8rem; font-weight:800; color:#B92D2D; margin-bottom:0.3rem; text-transform:uppercase;"><span style="background:#B92D2D; color:#FFFFFF; padding:2px 7px; border-radius:4px; font-size:0.7rem; margin-right:6px;">AÇÃO NECESSÁRIA</span>2. Pendências e Indicadores no Meu INSS</div><div style="font-size:0.88rem; color:#334155; line-height:1.5;">{txt_b2}</div></div>'
+            c2 = f'<div style="background:#FDF5F5; border:1px solid #F5D0D0; border-left:5px solid #B92D2D; border-radius:8px; padding:0.9rem 1.1rem; margin-bottom:0.85rem;"><div style="font-size:0.8rem; font-weight:800; color:#B92D2D; margin-bottom:0.3rem; text-transform:uppercase;"><span style="background:#B92D2D; color:#FFFFFF; padding:2px 7px; border-radius:4px; font-size:0.7rem; margin-right:6px;">AÇÃO NECESSÁRIA</span>2. Pendências e Indicadores no Meu INSS</div><div style="font-size:0.88rem; color:#B91C1C; font-weight:600; line-height:1.5;">{txt_b2}</div></div>'
             c3 = f'<div style="background:#FDFAF0; border:1px solid #EFE3B8; border-left:5px solid #C59B27; border-radius:8px; padding:0.9rem 1.1rem;"><div style="font-size:0.8rem; font-weight:800; color:#8A6810; margin-bottom:0.3rem; text-transform:uppercase;"><span style="background:#C59B27; color:#0F293A; padding:2px 7px; border-radius:4px; font-size:0.7rem; margin-right:6px;">ENQUADRAMENTO ESTRATÉGICO</span>3. Análise Especial e Regra PCD (LC 142/2013)</div><div style="font-size:0.88rem; color:#334155; line-height:1.5;">{txt_b3}</div></div>'
             topo_p = f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; border-bottom:2px solid #C59B27; padding-bottom:0.75rem; margin-bottom:1rem;"><div><div style="font-size:0.75rem; font-weight:700; color:#C59B27; text-transform:uppercase; letter-spacing:0.5px;">Parecer Técnico Previdenciário & Auditoria de CNIS</div><div style="font-size:1.1rem; font-weight:800; color:#0F293A;">👤 {nome_seg}</div></div><div style="background:#0F293A; color:#F3D06B; padding:0.35rem 0.85rem; border-radius:20px; font-size:0.82rem; font-weight:700; border:1px solid #C59B27;">Idade Atual: {idade_seg}</div></div>'
             st.markdown(f'<div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:12px; padding:1.2rem 1.4rem; margin-top:0.4rem; box-shadow:0 4px 12px rgba(15,41,58,0.05);">{topo_p}{c1}{c2}{c3}</div>', unsafe_allow_html=True)
@@ -2118,7 +2152,7 @@ if "resultado_auditoria" in st.session_state:
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 use_container_width=True
             )
-            st.caption("💡 Dica: Ao abrir a planilha no Excel, clique nas **6 abas coloridas** na parte inferior da tela para ver cada módulo.")
+            st.caption("💡 Dica: Ao abrir a planilha no Excel, clique nas **abas coloridas** na parte inferior da tela para ver cada módulo.")
         with col_dl3:
             texto_bruto = (
                 f"Olá! Acabei de gerar minha Auditoria Previdenciária "
@@ -2290,7 +2324,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Caixa lateral interativa quando o usuário clica em "Dúvidas INSS"
 if st.session_state.get("gaveta_ia_aberta"):
     with st.container(key="caixa_lateral_inss"):
         col_ia_tit, col_ia_fechar = st.columns([5, 1])
