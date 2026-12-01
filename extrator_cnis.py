@@ -19,9 +19,9 @@ FATOR_ATUALIZACAO_APROX = {
     1994: 7.45, 1995: 6.10, 1996: 5.25, 1997: 4.90, 1998: 4.70, 1999: 4.45,
     2000: 4.15, 2001: 3.85, 2002: 3.50, 2003: 3.05, 2004: 2.85, 2005: 2.68,
     2006: 2.58, 2007: 2.48, 2008: 2.34, 2009: 2.22, 2010: 2.10, 2011: 1.97,
-    2012: 1.86, 2013: 1.76, 2014: 1.66, 2015: 1.52, 2016: 1.38, 2017: 1.33,
-    2018: 1.29, 2019: 1.24, 2020: 1.18, 2021: 1.09, 2022: 1.01, 2023: 1.00,
-    2024: 1.00, 2025: 1.00, 2026: 1.00
+    2012: 1.86, 2013: 1.76, 2014: 1.66, 2015: 1.52, 1994 and False: 1.0,
+    2016: 1.38, 2017: 1.33, 2018: 1.29, 2019: 1.24, 2020: 1.18, 2021: 1.09,
+    2022: 1.01, 2023: 1.00, 2024: 1.00, 2025: 1.00, 2026: 1.00
 }
 
 
@@ -62,6 +62,191 @@ def formatar_ymd(dias_totais):
     meses = int(resto_ano // 30.4375)
     dias = int(round(resto_ano % 30.4375))
     return f"{anos} anos, {meses} meses e {dias} dias"
+
+
+def _tabela_pontos_homem(ano: int) -> int:
+    return min(105, max(103, 103 + (ano - 2026)))
+
+
+def _tabela_pontos_mulher(ano: int) -> int:
+    return min(100, max(93, 93 + (ano - 2026)))
+
+
+def _idade_progressiva_homem_meses(ano: int) -> int:
+    return 774 if ano <= 2026 else 780
+
+
+def _idade_progressiva_mulher_meses(ano: int) -> int:
+    return 714 if ano <= 2026 else 720
+
+
+def calcular_blocos_aposentadoria(
+    sexo: str,
+    dt_nasc: datetime | None,
+    dias_liquidos: int,
+    media_100: float,
+    media_80_maiores: float,
+    piso_2026: float,
+    teto_2026: float,
+    vinculos: list[dict],
+):
+    hoje = datetime.now()
+    ano_atual = hoje.year
+    anos_contrib = dias_liquidos / 365.25
+    idade_anos = ((hoje - dt_nasc).days / 365.25) if dt_nasc else None
+    idade_meses = int(round(idade_anos * 12)) if idade_anos is not None else None
+
+    pend_vinculos = []
+    pend_salarios = []
+    for v in vinculos:
+        status = str(v.get("Status_Auditoria", ""))
+        ind = str(v.get("Indicadores", ""))
+        if "ERRO" in status or "ALERTA" in status:
+            pend_vinculos.append(f"Vínculo {v.get('Seq')} ({v.get('Nome_Empresa')}): {status}")
+        if "IREM-INDPEND" in ind or "ATENÇÃO" in status:
+            pend_salarios.append(f"Vínculo {v.get('Seq')} ({v.get('Nome_Empresa')}): pendência salarial ({ind})")
+
+    base_tempo_exigido = 35.0 if sexo == "M" else 30.0
+    base_coef = 20 if sexo == "M" else 15
+    idade_min_idade = 65.0 if sexo == "M" else 62.0
+    carencia_min_anos = 15.0
+
+    def _rmi_com_anos(anos_proj: float, usar_80: bool = False):
+        base_media = media_80_maiores if (usar_80 and media_80_maiores > 0) else media_100
+        if base_media <= 0:
+            return 0.0, 0.0
+        coef = min(1.0, 0.60 + 0.02 * max(0.0, anos_proj - base_coef))
+        rmi = max(piso_2026, min(teto_2026, base_media * coef))
+        return coef, rmi
+
+    blocos = []
+
+    # 1. Regra dos Pontos (Transição)
+    pend_pontos = []
+    if idade_anos is None:
+        pend_pontos.append("Data de nascimento não localizada no CNIS")
+    if anos_contrib < base_tempo_exigido:
+        pend_pontos.append(
+            f"Faltam {(base_tempo_exigido - anos_contrib):.1f} anos de contribuição para o mínimo de {int(base_tempo_exigido)} anos"
+        )
+
+    anos_para_pontos = None
+    meta_atingida = _tabela_pontos_homem(ano_atual) if sexo == "M" else _tabela_pontos_mulher(ano_atual)
+    if idade_anos is not None:
+        for passo in range(0, 46):
+            ano_proj = ano_atual + passo
+            id_proj = idade_anos + passo
+            tc_proj = anos_contrib + passo
+            meta_pts = _tabela_pontos_homem(ano_proj) if sexo == "M" else _tabela_pontos_mulher(ano_proj)
+            if tc_proj >= base_tempo_exigido and (id_proj + tc_proj) >= meta_pts:
+                anos_para_pontos = float(passo)
+                meta_atingida = meta_pts
+                break
+        else:
+            pend_pontos.append(f"Não atinge a pontuação de transição (meta {meta_atingida} pts) no horizonte projetado")
+
+        if anos_para_pontos and anos_para_pontos > 0:
+            pend_pontos.append(
+                f"Faltam {anos_para_pontos:.1f} anos de trabalho contínuo para somar {meta_atingida} pontos"
+            )
+    pend_pontos.extend(pend_vinculos[:2])
+
+    coef_p, rmi_p = _rmi_com_anos(anos_contrib + (anos_para_pontos or 0.0), usar_80=False)
+    blocos.append({
+        "modalidade": "Regra dos Pontos (Transição)",
+        "tempo_estimado": (
+            f"~{anos_para_pontos:.1f} anos ({hoje.year + int(round(anos_para_pontos))})"
+            if anos_para_pontos is not None
+            else "Verificar data de nascimento"
+        ),
+        "estimativa_valor": f"R$ {rmi_p:,.2f} (Coef. {int(round(coef_p * 100))}%)" if rmi_p > 0 else "Sem base salarial no CNIS",
+        "pendencias_vermelho": pend_pontos if pend_pontos else ["Nenhuma pendência crítica"],
+    })
+
+    # 2. Idade Mínima Progressiva (Transição)
+    pend_prog = []
+    if anos_contrib < base_tempo_exigido:
+        pend_prog.append(
+            f"Faltam {(base_tempo_exigido - anos_contrib):.1f} anos de contribuição para atingir {int(base_tempo_exigido)} anos"
+        )
+
+    anos_para_prog = None
+    meta_idade_str = "65a0m" if sexo == "M" else "60a0m"
+    if idade_meses is not None:
+        for passo_meses in range(0, 480):
+            ano_proj = ano_atual + ((hoje.month - 1 + passo_meses) // 12)
+            id_proj_meses = idade_meses + passo_meses
+            tc_proj_anos = anos_contrib + (passo_meses / 12.0)
+            meta_m = (
+                _idade_progressiva_homem_meses(ano_proj)
+                if sexo == "M"
+                else _idade_progressiva_mulher_meses(ano_proj)
+            )
+            if id_proj_meses >= meta_m and tc_proj_anos >= base_tempo_exigido:
+                anos_para_prog = passo_meses / 12.0
+                meta_idade_str = f"{meta_m // 12}a{meta_m % 12}m"
+                break
+        else:
+            pend_prog.append(f"Não atinge {meta_idade_str} + {int(base_tempo_exigido)} anos no horizonte projetado")
+
+        if anos_para_prog and anos_para_prog > 0:
+            pend_prog.append(
+                f"Faltam {anos_para_prog:.1f} anos para cumprir idade progressiva ({meta_idade_str}) e tempo mínimo"
+            )
+    else:
+        pend_prog.append("Data de nascimento não localizada no CNIS")
+    pend_prog.extend(pend_vinculos[:2])
+
+    coef_pr, rmi_pr = _rmi_com_anos(anos_contrib + (anos_para_prog or 0.0), usar_80=False)
+    blocos.append({
+        "modalidade": "Idade Mínima Progressiva (Transição)",
+        "tempo_estimado": (
+            f"~{anos_para_prog:.1f} anos ({hoje.year + int(round(anos_para_prog))})"
+            if anos_para_prog is not None
+            else "Verificar data de nascimento"
+        ),
+        "estimativa_valor": f"R$ {rmi_pr:,.2f} (Coef. {int(round(coef_pr * 100))}%)" if rmi_pr > 0 else "Sem base salarial no CNIS",
+        "pendencias_vermelho": pend_prog if pend_prog else ["Nenhuma pendência crítica"],
+    })
+
+    # 3. Aposentadoria por Idade
+    pend_idade = []
+    anos_para_idade = None
+    if idade_anos is not None:
+        if idade_anos < idade_min_idade:
+            anos_para_idade = idade_min_idade - idade_anos
+            pend_idade.append(
+                f"Faltam {anos_para_idade:.1f} anos para atingir a idade mínima de {int(idade_min_idade)} anos"
+            )
+    else:
+        pend_idade.append("Data de nascimento não localizada no CNIS")
+
+    if anos_contrib < carencia_min_anos:
+        pend_idade.append(
+            f"Faltam {(carencia_min_anos - anos_contrib):.1f} anos de contribuição para o mínimo de {int(carencia_min_anos)} anos"
+        )
+    pend_idade.extend(pend_salarios[:2])
+
+    coef_id, rmi_id = _rmi_com_anos(anos_contrib + (anos_para_idade or 0.0), usar_80=False)
+    blocos.append({
+        "modalidade": "Aposentadoria por Idade",
+        "tempo_estimado": (
+            f"~{anos_para_idade:.1f} anos ({hoje.year + int(round(anos_para_idade))})"
+            if anos_para_idade is not None
+            else "Verificar data de nascimento"
+        ),
+        "estimativa_valor": f"R$ {rmi_id:,.2f} (Coef. {int(round(coef_id * 100))}%)" if rmi_id > 0 else "Sem base salarial no CNIS",
+        "pendencias_vermelho": pend_idade if pend_idade else ["Nenhuma pendência crítica"],
+    })
+
+    linhas_txt = []
+    for b in blocos:
+        pend_str = " | ".join(b["pendencias_vermelho"])
+        linhas_txt.append(
+            f"• {b['modalidade']}: Tempo: {b['tempo_estimado']} | "
+            f"Valor: {b['estimativa_valor']} | Pendências: {pend_str}"
+        )
+    return blocos, "\n".join(linhas_txt)
 
 
 def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=False, possui_pcd=True):
@@ -238,6 +423,7 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
     dias_concomitantes = dias_brutos - dias_liquidos
 
     idade_atual = "Não informada"
+    dt_nasc = None
     if data_nascimento:
         dt_nasc = datetime.strptime(data_nascimento, "%d/%m/%Y")
         idade_atual = f"{int((datetime.now() - dt_nasc).days // 365.25)} anos"
@@ -326,6 +512,27 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
     rmi_regra_comum_hoje = max(piso_2026, min(teto_2026, media_100 * coef_reforma)) if media_100 > 0 else 0.0
     rmi_regra_pcd_100 = max(piso_2026, min(teto_2026, media_80_maiores)) if media_80_maiores > 0 else 0.0
 
+    blocos_apos, texto_blocos = calcular_blocos_aposentadoria(
+        sexo=sexo,
+        dt_nasc=dt_nasc,
+        dias_liquidos=dias_liquidos,
+        media_100=media_100,
+        media_80_maiores=media_80_maiores,
+        piso_2026=piso_2026,
+        teto_2026=teto_2026,
+        vinculos=vinculos,
+    )
+
+    df_cenarios = pd.DataFrame([
+        {
+            "Modalidade": b["modalidade"],
+            "Tempo_Estimado": b["tempo_estimado"],
+            "Estimativa_Valor": b["estimativa_valor"],
+            "Pendencias_Criticas": " | ".join(b["pendencias_vermelho"]),
+        }
+        for b in blocos_apos
+    ])
+
     df_financeiro = pd.DataFrame([
         {"Metrica_Financeira": "Competências Extraídas (Desde 07/1994)", "Valor_Estimado": f"{len(salarios_corrigidos)} meses"},
         {"Metrica_Financeira": "Teto Oficial INSS Vigente (2026)", "Valor_Estimado": f"R$ {teto_2026:,.2f}"},
@@ -343,6 +550,8 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
             texto_parecer += f"- Vínculo {err['Seq']} ({err['Nome_Empresa']}): {err['Status_Auditoria']}. Ação: {err['Plano_Acao_INSS']}\n"
     else:
         texto_parecer += "- Nenhuma pendência impeditiva crítica encontrada.\n"
+
+    texto_parecer += f"\nBLOCOS POR TIPO DE APOSENTADORIA\n{texto_blocos}\n"
 
     texto_parecer += "\n3. ANÁLISE ESPECIAL E PCD (LC 142/2013)\n"
     if ambiente_operacional and total_dias_bonus_especial > 0:
@@ -363,12 +572,14 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
             ("4. ♿ REGRA PCD (LC 142)", df_pcd),
             ("5. 💰 VALOR ESTIMADO (RMI)", df_financeiro),
             ("6. ✅ PARECER FINAL", df_parecer),
+            ("7. 📊 CENÁRIOS E PENDÊNCIAS", df_cenarios),
         ]
 
         fill_header = PatternFill(start_color="0F293A", end_color="0F293A", fill_type="solid")
         font_header = Font(name="Calibri", size=11, bold=True, color="F3D06B")
         fill_zebra = PatternFill(start_color="FFFDF5", end_color="FFFDF5", fill_type="solid")
         font_dados = Font(name="Calibri", size=10, color="1E293B")
+        font_alerta_vermelho = Font(name="Calibri", size=10, bold=True, color="B91C1C")
         borda_fina = Side(border_style="thin", color="CBD5E1")
         borda_grade = Border(left=borda_fina, right=borda_fina, top=borda_fina, bottom=borda_fina)
 
@@ -391,26 +602,33 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
                 max_linhas = 1
                 for col_idx in range(2, len(df_atual.columns) + 2):
                     cell = ws.cell(row=row_idx, column=col_idx)
-                    cell.font = font_dados
+                    col_nome = str(df_atual.columns[col_idx - 2])
+                    texto_cel = str(cell.value or "")
+                    destaque_pend = (
+                        "Pendencias" in col_nome
+                        and ("Faltam" in texto_cel or "ERRO" in texto_cel or "ALERTA" in texto_cel or "Não " in texto_cel)
+                    )
+                    cell.font = font_alerta_vermelho if destaque_pend else font_dados
                     cell.border = borda_grade
                     if row_idx % 2 == 1:
                         cell.fill = fill_zebra
-                    alin_h = "left" if nome_aba == "6. ✅ PARECER FINAL" else "center"
+                    alin_h = "left" if nome_aba in ("6. ✅ PARECER FINAL", "7. 📊 CENÁRIOS E PENDÊNCIAS") else "center"
                     cell.alignment = Alignment(horizontal=alin_h, vertical="center", wrap_text=True)
 
-                    texto_cel = str(cell.value or "")
                     linhas_texto = texto_cel.count("\n") + 1 + (len(texto_cel) // 65)
                     max_linhas = max(max_linhas, linhas_texto)
 
                 if nome_aba == "6. ✅ PARECER FINAL":
-                    ws.row_dimensions[row_idx].height = max(220, max_linhas * 16)
+                    ws.row_dimensions[row_idx].height = max(240, max_linhas * 16)
                 else:
-                    ws.row_dimensions[row_idx].height = max(22, max_linhas * 16)
+                    ws.row_dimensions[row_idx].height = max(24, max_linhas * 16)
 
             for col_idx in range(2, len(df_atual.columns) + 2):
                 col_letter = ws.cell(row=2, column=col_idx).column_letter
                 if nome_aba == "6. ✅ PARECER FINAL":
                     ws.column_dimensions[col_letter].width = 95
+                elif nome_aba == "7. 📊 CENÁRIOS E PENDÊNCIAS" and col_idx == len(df_atual.columns) + 1:
+                    ws.column_dimensions[col_letter].width = 65
                 else:
                     max_len = max(
                         (len(str(ws.cell(row=r, column=col_idx).value or "")) for r in range(2, len(df_atual) + 3)),
@@ -425,6 +643,7 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
             "4. ♿ REGRA PCD (LC 142)": "1D4ED8",
             "5. 💰 VALOR ESTIMADO (RMI)": "15803D",
             "6. ✅ PARECER FINAL": "7F1D1D",
+            "7. 📊 CENÁRIOS E PENDÊNCIAS": "B91C1C",
         }
 
         for titulo_aba, cor_hex in cores_abas.items():
