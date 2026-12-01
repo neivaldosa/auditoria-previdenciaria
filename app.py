@@ -6,6 +6,7 @@ import tempfile
 import urllib.parse
 import pandas as pd
 import streamlit as st
+import textwrap
 import streamlit.components.v1 as components
 from openpyxl import load_workbook
 from openpyxl.drawing.image import Image as XLImage
@@ -1969,15 +1970,15 @@ if "resultado_auditoria" in st.session_state:
                 qtd_p = len([p.strip() for p in pend_bruta.split("|") if p.strip()])
                 itens_p = [f"🚨 {qtd_p} pendência(s) / requisito(s) em vermelho — desbloqueie no Dossiê ou Plano"]
             itens_html = "".join(f'<div class="apos-pend-item">• {ip}</div>' for ip in itens_p)
-            cards_apos_html.append(f"""
-            <div class="apos-card">
-                <div class="apos-title">{mod_nome}</div>
-                <div class="apos-meta"><strong>⏱️ Tempo / Projeção:</strong> {t_est}</div>
-                <div class="apos-meta"><strong>💰 Estimativa de Valor:</strong> {v_est}</div>
-                <div class="apos-pend-title">🔴 Pendências / O que falta:</div>
-                {itens_html}
-            </div>
-            """)
+            cards_apos_html.append(textwrap.dedent(f"""
+<div class="apos-card">
+<div class="apos-title">{mod_nome}</div>
+<div class="apos-meta"><strong>⏱️ Tempo / Projeção:</strong> {t_est}</div>
+<div class="apos-meta"><strong>💰 Estimativa de Valor:</strong> {v_est}</div>
+<div class="apos-pend-title">🔴 Pendências / O que falta:</div>
+{itens_html}
+</div>
+""").strip())
         cards_apos_html.append("</div>")
         st.markdown("".join(cards_apos_html), unsafe_allow_html=True)
 
@@ -2005,28 +2006,27 @@ if "resultado_auditoria" in st.session_state:
             )
 
         if email_logado:
-            st.markdown(f"""
-            <div class="alert-red-box">
-                <div class="alert-red-badge">🚨 Alerta Crítico no Extrato CNIS</div>
-                <div class="alert-red-title">{titulo_alerta_red}</div>
-                <p class="alert-red-text">{corpo_alerta_red}<br><br>Conta conectada: <strong>{email_logado}</strong>. Desbloqueie agora os <strong>6 serviços completos</strong> (tempo exato, datas, indicadores, plano de ação no INSS e PDF + Excel):</p>
-                <a href="{link_avulso_atual}" target="_blank" class="alert-red-cta">🔓 Ver Minhas Pendências e Como Corrigir Agora — {preco_avulso_txt}</a>
-            </div>
-            """, unsafe_allow_html=True)
+            st.markdown(textwrap.dedent(f"""
+<div class="alert-red-box">
+<div class="alert-red-badge">🚨 Alerta Crítico no Extrato CNIS</div>
+<div class="alert-red-title">{titulo_alerta_red}</div>
+<p class="alert-red-text">{corpo_alerta_red}<br><br>Conta conectada: <strong>{email_logado}</strong>. Desbloqueie agora os <strong>6 serviços completos</strong> (tempo exato, datas, indicadores, plano de ação no INSS e PDF + Excel):</p>
+<a href="{link_avulso_atual}" target="_blank" class="alert-red-cta">🔓 Ver Minhas Pendências e Como Corrigir Agora — {preco_avulso_txt}</a>
+</div>
+""").strip(), unsafe_allow_html=True)
         else:
-            st.markdown(f"""
-            <div class="alert-red-box">
-                <div class="alert-red-badge">🚨 Alerta Crítico no Extrato CNIS</div>
-                <div class="alert-red-title">{titulo_alerta_red}</div>
-                <p class="alert-red-text">{corpo_alerta_red}</p>
-                <p style="margin:0 0 0.85rem 0; font-size:0.84rem; color:#FFFFFF; background:rgba(0,0,0,0.22); padding:0.65rem 0.8rem; border-radius:8px; border:1px solid rgba(254,202,202,0.4);">
-                    <strong>Para descobrir quais vínculos têm pendência e como resolver antes de pedir ao INSS:</strong><br>
-                    ⬅️ <strong>No computador:</strong> abra a <strong>barra lateral esquerda</strong> em <strong>"🔐 Área do Assinante" → "Criar Conta Grátis"</strong>.<br>
-                    📱 <strong>No celular:</strong> abra o menu <strong>"🔐 ENTRAR NA CONTA OU CONFIGURAR PERFIL"</strong> acima e clique em <strong>"Criar Conta Grátis"</strong>.
-                </p>
-                <a href="#topo-pagina" class="alert-red-cta">👆 Cadastrar e Desbloquear Auditoria Completa</a>
-            </div>
-            """, unsafe_allow_html=True)
+            st.markdown(textwrap.dedent(f"""
+<div class="alert-red-box">
+<div class="alert-red-badge">🚨 Alerta Crítico no Extrato CNIS</div>
+<div class="alert-red-title">{titulo_alerta_red}</div>
+<p class="alert-red-text">{corpo_alerta_red}</p>
+<p style="margin:0 0 0.85rem 0; font-size:0.84rem; color:#FFFFFF; background:rgba(0,0,0,0.22); padding:0.65rem 0.8rem; border-radius:8px; border:1px solid rgba(254,202,202,0.4);">
+<strong>Para descobrir quais vínculos têm pendência e como resolver antes de pedir ao INSS:</strong><br>
+⬅️ <strong>No computador:</strong> abra a <strong>barra lateral esquerda</strong> em <strong>"🔐 Área do Assinante" → "Criar Conta Grátis"</strong>.<br>
+📱 <strong>No celular:</strong> abra o menu <strong>"🔐 ENTRAR NA CONTA OU CONFIGURAR PERFIL"</strong> acima e clique em <strong>"Criar Conta Grátis"</strong>.
+</p>
+</div>
+""").strip(), unsafe_allow_html=True)
 
         st.markdown("### 🏢 Vínculos Identificados no seu CNIS (Prévia)")
         st.caption(
