@@ -1853,9 +1853,9 @@ arquivo_pdf = st.file_uploader("Selecione ou arraste o arquivo PDF completo baix
 preco_avulso_txt = "R$ 9,95 (50% OFF)" if st.session_state["desconto_50"] else "R$ 19,90"
 
 link_avulso_base = LINK_MP_DESCONTO_50 if st.session_state["desconto_50"] else LINK_MP_AVULSO_19
-link_avulso_atual = gerar_link_checkout_personalizado(link_avulso_base, email_logado)
-link_7d_atual = gerar_link_checkout_personalizado(LINK_MP_PASSE_7D, email_logado)
-link_30d_atual = gerar_link_checkout_personalizado(LINK_MP_PASSE_30D, email_logado)
+link_avulso_atual = obter_url_checkout_plano("AVULSO", email_logado, link_avulso_base)
+link_7d_atual = obter_url_checkout_plano("PASSE_7D", email_logado, LINK_MP_PASSE_7D)
+link_30d_atual = obter_url_checkout_plano("PASSE_30D", email_logado, LINK_MP_PASSE_30D)
 
 if arquivo_pdf is not None:
     label_btn = "🔍 Gerar Diagnóstico Gratuito (Prévia)" if not modo_pago else "🚀 Executar Auditoria e Gerar Dossiê Completo"
