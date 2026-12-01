@@ -4,6 +4,9 @@ import re
 import base64
 import tempfile
 import urllib.parse
+import json
+import urllib.error
+import urllib.request
 import pandas as pd
 import streamlit as st
 import textwrap
@@ -163,11 +166,6 @@ def aplicar_logo_todas_abas_excel(buffer_excel):
     wb.save(saida_final)
     saida_final.seek(0)
     return saida_final.getvalue()
-
-
-import json
-import urllib.error
-import urllib.request
 
 
 @st.cache_data
@@ -1981,7 +1979,6 @@ if "resultado_auditoria" in st.session_state:
         sub_c3 = f"{dif_mensal} vs. Regra Geral" if modo_pago else "🔒 Cálculo Regra Geral e PCD bloqueados"
         st.markdown(f'<div class="metric-card highlight"><div class="metric-label">Valor Estimado do Benefício</div><div class="metric-value">{val_c3}</div><div class="metric-sub">{sub_c3}</div></div>', unsafe_allow_html=True)
 
-    # Blocos por tipo de aposentadoria lidos direto de df_res (2. ⏱️ TEMPO LÍQUIDO)
     if simulacoes_resumo:
         st.markdown("### 🚨 Comparativo por Tipo de Aposentadoria, Valor Estimado e O que Falta")
         cards_apos_html = ['<div class="apos-grid">']
