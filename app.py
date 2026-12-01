@@ -533,7 +533,7 @@ PLANOS = {
 
 
 def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
-    """Cria a preferência no Mercado Pago Checkout Pro via REST (sem SDK externo)
+    """Cria a preferência no Mercado Pago Checkout Pro via REST
     e retorna a URL de pagamento (init_point)."""
     if plano_id not in PLANOS:
         raise ValueError(f"Plano inválido: {plano_id}")
@@ -580,12 +580,18 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
         headers={
             "Authorization": f"Bearer {access_token}",
             "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "InteligenciaPrevidenciaria/1.0",
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        dados = json.loads(resp.read().decode("utf-8"))
-        return dados["init_point"]
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            dados = json.loads(resp.read().decode("utf-8"))
+            return dados["init_point"]
+    except urllib.error.HTTPError as e:
+        detalhe = e.read().decode("utf-8", errors="ignore")
+        raise RuntimeError(f"HTTP {e.code}: {detalhe}")
 
 def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fallback: str) -> str:
     """Retorna a URL dinâmica com notification_url quando logado; senão mantém o link fallback."""
