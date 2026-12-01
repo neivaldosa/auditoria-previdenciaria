@@ -533,7 +533,7 @@ PLANOS = {
 
 
 def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
-    """Cria a preferência no Mercado Pago Checkout Pro com back_urls configuradas
+    """Cria a preferência no Mercado Pago Checkout Pro com notification_url e back_urls
     e retorna a URL de pagamento (init_point)."""
     import mercadopago
 
@@ -544,8 +544,14 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
     valor = plano_info["valor"]
     titulo = plano_info["titulo"]
 
-    access_token = st.secrets["MERCADOPAGO_ACCESS_TOKEN"]
-    base_url = st.secrets.get("APP_BASE_URL", "https://inteligenciaprevidenciaria.com.br").rstrip("/")
+    access_token = str(st.secrets["MERCADOPAGO_ACCESS_TOKEN"]).strip()
+    base_url = str(st.secrets.get("APP_BASE_URL", "https://inteligenciaprevidenciaria.com.br")).strip().rstrip("/")
+    webhook_url = str(
+        st.secrets.get(
+            "MERCADOPAGO_WEBHOOK_URL",
+            "https://lcvwzgbyztzxrambotaw.supabase.co/functions/v1/webhook-mercadopago",
+        )
+    ).strip()
 
     sdk = mercadopago.SDK(access_token)
 
@@ -566,6 +572,7 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
         "payer": {
             "email": email_usuario,
         },
+        "notification_url": webhook_url,
         "back_urls": {
             "success": url_sucesso,
             "failure": url_falha,
@@ -577,7 +584,6 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
 
     resposta = sdk.preference().create(preference_data)
     return resposta["response"]["init_point"]
-
 
 _secrets_acesso = st.secrets.get("codigos_acesso", {})
 CODIGOS_DOSSIE_AVULSO = {c.strip().upper() for c in _secrets_acesso.get("dossie_avulso", [])}
