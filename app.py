@@ -585,6 +585,15 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
     resposta = sdk.preference().create(preference_data)
     return resposta["response"]["init_point"]
 
+def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fallback: str) -> str:
+    """Retorna a URL dinâmica com notification_url quando logado; senão mantém o link fallback."""
+    if not email_usuario:
+        return link_fallback
+    try:
+        return criar_preferencia_checkout(plano_id, email_usuario)
+    except Exception:
+        return link_fallback
+
 _secrets_acesso = st.secrets.get("codigos_acesso", {})
 CODIGOS_DOSSIE_AVULSO = {c.strip().upper() for c in _secrets_acesso.get("dossie_avulso", [])}
 CODIGOS_PASSE_ILIMITADO = {c.strip().upper() for c in _secrets_acesso.get("passe_ilimitado", [])}
