@@ -223,25 +223,36 @@ def gerar_link_checkout_personalizado(url_base: str, email_usuario: str | None) 
 
 def _exibir_botoes_checkout(email_usuario: str):
     links = st.secrets.get("links_pagamento", {})
+    obter_url = getattr(st.session_state.get("_app_module"), "obter_url_checkout_plano", None)
+    if obter_url is None:
+        import sys
+        app_mod = sys.modules.get("app") or sys.modules.get("__main__")
+        obter_url = getattr(app_mod, "obter_url_checkout_plano", None)
+
+    def _url_plano(plano_id: str, chave_link: str) -> str:
+        fallback = links.get(chave_link, "")
+        if callable(obter_url) and email_usuario:
+            return obter_url(plano_id, email_usuario, fallback)
+        return gerar_link_checkout_personalizado(fallback, email_usuario)
+
     if links.get("avulso"):
         st.link_button(
             "📄 Dossiê Avulso (R$ 19,90)",
-            gerar_link_checkout_personalizado(links["avulso"], email_usuario),
+            _url_plano("AVULSO", "avulso"),
             use_container_width=True,
         )
     if links.get("passe_7d"):
         st.link_button(
             "⚡ Passe 7 Dias (R$ 39,90)",
-            gerar_link_checkout_personalizado(links["passe_7d"], email_usuario),
+            _url_plano("PASSE_7D", "passe_7d"),
             use_container_width=True,
         )
     if links.get("passe_30d"):
         st.link_button(
             "👑 Passe 30 Dias (R$ 69,90)",
-            gerar_link_checkout_personalizado(links["passe_30d"], email_usuario),
+            _url_plano("PASSE_30D", "passe_30d"),
             use_container_width=True,
         )
-
 
 def registrar_uso_credito_avulso(acesso: dict):
     """Desconta 1 crédito avulso quando o utilizador gera um Dossiê Avulso."""
