@@ -327,7 +327,7 @@ def gerar_relatorio_pdf(dados, caminho_saida="Dossie_Auditoria_Previdenciaria.pd
 
     blocos_linhas = dados.get("blocos_aposentadoria_linhas") or []
     if blocos_linhas:
-        pdf.secao("2B. BLOCOS POR TIPO DE APOSENTADORIA — TEMPO, VALOR E PENDÊNCIAS")
+        pdf.secao("2B. BLOCOS POR TIPO DE APOSENTADORIA - TEMPO, VALOR E PENDÊNCIAS")
         for ln in blocos_linhas:
             pdf.bloco_aposentadoria_vermelho(ln)
 
