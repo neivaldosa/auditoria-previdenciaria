@@ -142,7 +142,7 @@ def aplicar_logo_todas_abas_excel(buffer_excel):
             cel_dica = ws.cell(row=linha_ini, column=3)
             cel_dica.value = (
                 "💡 DICA DE NAVEGAÇÃO: Esta planilha possui ABAS COLORIDAS na barra inferior "
-                "(Tempo Líquido, Especial, PCD, Valor RMI, Parecer Final e Cenários). Clique nas guias lá embaixo para ver seu dossiê completo!"
+                "(CNIS Extraído, Tempo Líquido + Simulações, Especial, PCD, Valor RMI e Parecer Final). Clique nas 6 guias lá embaixo para ver seu dossiê completo!"
             )
             cel_dica.fill = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
             cel_dica.font = Font(name="Calibri", size=11, bold=True, color="92400E")
@@ -230,6 +230,28 @@ def _formatar_faixa_tempo_previa(tempo_texto: str) -> str:
     inicio = (anos // 3) * 3
     fim = inicio + 3
     return f"Entre {inicio} e {fim} anos"
+
+
+def _extrair_simulacoes_de_df_res(df_res: pd.DataFrame) -> list[dict]:
+    simulacoes = []
+    if df_res is None or df_res.empty or "Indicador" not in df_res.columns or "Valor" not in df_res.columns:
+        return simulacoes
+    for _, row in df_res.iterrows():
+        ind = str(row.get("Indicador", "")).strip()
+        if ind.startswith("Simulação —") or ind.startswith("Simulacao —"):
+            mod = ind.split("—", 1)[1].strip()
+            val_txt = str(row.get("Valor", ""))
+            partes = [p.strip() for p in val_txt.split("|")]
+            t_est = next((p.split(":", 1)[1].strip() for p in partes if p.startswith("Projeção:")), "-")
+            v_est = next((p.split(":", 1)[1].strip() for p in partes if p.startswith("Valor estimado:")), "-")
+            f_est = next((p.split(":", 1)[1].strip() for p in partes if p.startswith("O que falta:")), "-")
+            simulacoes.append({
+                "Modalidade": mod,
+                "Tempo_Estimado": t_est,
+                "Estimativa_Valor": v_est,
+                "Pendencias_Criticas": f_est,
+            })
+    return simulacoes
 
 
 def _obter_gemini_api_key() -> str:
@@ -1928,7 +1950,7 @@ if "resultado_auditoria" in st.session_state:
     df_vinculos = abas["1. 📋 CNIS EXTRAÍDO"]
     df_res = abas["2. ⏱️ TEMPO LÍQUIDO"]
     df_fin = abas["5. 💰 VALOR ESTIMADO (RMI)"]
-    df_cenarios = abas.get("7. 📊 CENÁRIOS E PENDÊNCIAS", pd.DataFrame())
+    simulacoes_resumo = _extrair_simulacoes_de_df_res(df_res)
     tempo_liq = str(df_res.loc[df_res["Indicador"] == "TEMPO LÍQUIDO DE CONTRIBUIÇÃO (COMUM)", "Valor"].tolist().pop())
     rmi_comum = str(df_fin.loc[df_fin["Metrica_Financeira"].str.contains("Regra Comum"), "Valor_Estimado"].tolist().pop())
     rmi_pcd = str(df_fin.loc[df_fin["Metrica_Financeira"].str.contains("Aposentadoria PCD"), "Valor_Estimado"].tolist().pop())
@@ -1955,11 +1977,11 @@ if "resultado_auditoria" in st.session_state:
         sub_c3 = f"{dif_mensal} vs. Regra Geral" if modo_pago else "🔒 Cálculo Regra Geral e PCD bloqueados"
         st.markdown(f'<div class="metric-card highlight"><div class="metric-label">Valor Estimado do Benefício</div><div class="metric-value">{val_c3}</div><div class="metric-sub">{sub_c3}</div></div>', unsafe_allow_html=True)
 
-    # Blocos por tipo de aposentadoria com tempo, estimativa de valor e pendências em vermelho
-    if not df_cenarios.empty:
+    # Blocos por tipo de aposentadoria lidos direto de df_res (2. ⏱️ TEMPO LÍQUIDO)
+    if simulacoes_resumo:
         st.markdown("### 🚨 Comparativo por Tipo de Aposentadoria, Valor Estimado e O que Falta")
         cards_apos_html = ['<div class="apos-grid">']
-        for _, row_c in df_cenarios.iterrows():
+        for row_c in simulacoes_resumo:
             mod_nome = str(row_c.get("Modalidade", ""))
             t_est = str(row_c.get("Tempo_Estimado", "")) if modo_pago else "🔒 Bloqueado na prévia"
             v_est = str(row_c.get("Estimativa_Valor", "")) if modo_pago else "R$ ••••,•• (bloqueado)"

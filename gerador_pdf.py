@@ -369,7 +369,6 @@ def gerar_relatorio_pdf(dados, caminho_saida="Dossie_Auditoria_Previdenciaria.pd
             ("3. ⚠️ APOSENT. ESPECIAL", "ANEXO III - ANÁLISE DE APOSENTADORIA ESPECIAL E GILRAT/PPP"),
             ("4. ♿ REGRA PCD (LC 142)", "ANEXO IV - SIMULAÇÃO DE ENQUADRAMENTO PCD (LC 142/2013)"),
             ("5. 💰 VALOR ESTIMADO (RMI)", "ANEXO V - MEMÓRIA DE CÁLCULO FINANCEIRO (RMI DESDE 07/1994)"),
-            ("7. 📊 CENÁRIOS E PENDÊNCIAS", "ANEXO VI - BLOCOS POR TIPO DE APOSENTADORIA E PENDÊNCIAS"),
         ]
         for chave_aba, titulo_anexo in mapa_secoes:
             if chave_aba in abas_completas:
@@ -427,6 +426,15 @@ def criar_pdf_executivo(*args, **kwargs):
                         dados["rmi_pcd"] = valor
                     elif "Diferença Mensal" in chave or "Diferenca Mensal" in chave:
                         dados["diferenca_mensal"] = valor
+                    elif chave.startswith("Simulação —") or chave.startswith("Simulacao —"):
+                        mod_titulo = chave.split("—", 1)[1].strip()
+                        partes_v = [p.strip() for p in valor.split("|")]
+                        tempo_v = next((p.split(":", 1)[1].strip() for p in partes_v if p.startswith("Projeção:")), "-")
+                        val_v = next((p.split(":", 1)[1].strip() for p in partes_v if p.startswith("Valor estimado:")), "-")
+                        falta_v = next((p.split(":", 1)[1].strip() for p in partes_v if p.startswith("O que falta:")), "-")
+                        dados.setdefault("_blocos_df_res", []).append(
+                            f"• {mod_titulo}: Tempo: {tempo_v} | Valor: {val_v} | Pendências: {falta_v}"
+                        )
 
     for k, v in kwargs.items():
         if isinstance(v, dict):
@@ -438,6 +446,9 @@ def criar_pdf_executivo(*args, **kwargs):
 
     if textos:
         _parse_texto("\n".join(textos), dados)
+
+    if dados.get("_blocos_df_res"):
+        dados["blocos_aposentadoria_linhas"] = dados["_blocos_df_res"]
 
     return gerar_relatorio_pdf(
         dados,
