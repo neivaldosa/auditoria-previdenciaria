@@ -593,7 +593,8 @@ def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fall
         return link_fallback
     try:
         return criar_preferencia_checkout(plano_id, email_usuario)
-    except Exception:
+    except Exception as e:
+        st.toast(f"Falha preferência {plano_id}: {e}")
         return link_fallback
 
 _secrets_acesso = st.secrets.get("codigos_acesso", {})
