@@ -1955,7 +1955,8 @@ if "resultado_auditoria" in st.session_state:
     rmi_comum = str(df_fin.loc[df_fin["Metrica_Financeira"].str.contains("Regra Comum"), "Valor_Estimado"].tolist().pop())
     rmi_pcd = str(df_fin.loc[df_fin["Metrica_Financeira"].str.contains("Aposentadoria PCD"), "Valor_Estimado"].tolist().pop())
     dif_mensal = str(df_fin.loc[df_fin["Metrica_Financeira"].str.contains("Diferença Mensal"), "Valor_Estimado"].tolist().pop())
-    tempo_card = tempo_liq.split("(").pop().replace(")", "") if "(" in tempo_liq else tempo_liq
+    tempo_base_str = tempo_liq.split(" — descontados")[0].strip()
+    tempo_card = tempo_base_str.split("(").pop().replace(")", "") if "(" in tempo_base_str else tempo_base_str
     faixa_tempo_previa = _formatar_faixa_tempo_previa(tempo_card)
     qtd_alertas = int(df_vinculos["Status_Auditoria"].str.contains("ERRO|ALERTA|ATENÇÃO", na=False).sum())
 

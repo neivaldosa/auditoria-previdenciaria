@@ -339,8 +339,11 @@ def gerar_relatorio_pdf(dados, caminho_saida="Dossie_Auditoria_Previdenciaria.pd
     pdf.linha("Data de Nascimento / Idade Atual:", str(dados.get("nascimento_idade", "-")))
     pdf.linha("Ambiente de Trabalho Informado:", str(dados.get("ambiente", "Administrativo / Escritório")))
     pdf.linha("Soma Bruta de Todos os Vínculos:", str(dados.get("soma_bruta", "-")))
-    pdf.linha("Períodos Concomitantes Descontados:", str(dados.get("concomitantes", "0 dias")))
-    pdf.linha("TEMPO LÍQUIDO DE CONTRIBUIÇÃO (COMUM):", str(dados.get("tempo_liquido", "-")), destaque=True)
+    tempo_liq_pdf = str(dados.get("tempo_liquido", "-"))
+    conc_pdf = str(dados.get("concomitantes", "")).strip()
+    if conc_pdf and conc_pdf != "0 dias" and "concomitante" not in tempo_liq_pdf.lower():
+        tempo_liq_pdf = f"{tempo_liq_pdf} (descontados {conc_pdf} concomitantes)"
+    pdf.linha("TEMPO LÍQUIDO DE CONTRIBUIÇÃO (COMUM):", tempo_liq_pdf, destaque=True)
 
     pdf.secao("2. PROJEÇÃO FINANCEIRA E COMPARATIVO DE REGRAS (BASE 2026)")
     pdf.linha("Competências Extraídas (Desde 07/1994):", str(dados.get("competencias", "-")))
@@ -408,8 +411,6 @@ def criar_pdf_executivo(*args, **kwargs):
                         dados["ambiente"] = valor
                     elif "Soma Bruta" in chave:
                         dados["soma_bruta"] = valor
-                    elif "Concomitante" in chave:
-                        dados["concomitantes"] = valor
                     elif "TEMPO LÍQUIDO" in chave or "Tempo Líquido" in chave:
                         dados["tempo_liquido"] = valor
                     elif "Competências" in chave or "Competencias" in chave:

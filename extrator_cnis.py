@@ -92,6 +92,7 @@ def calcular_blocos_aposentadoria(
     ambiente_operacional: bool = False,
     total_dias_bonus_especial: int = 0,
     possui_pcd: bool = True,
+    dt_primeira_contrib: datetime | None = None,
 ):
     hoje = datetime.now()
     ano_atual = hoje.year
@@ -99,10 +100,19 @@ def calcular_blocos_aposentadoria(
     idade_anos = ((hoje - dt_nasc).days / 365.25) if dt_nasc else None
     idade_meses = int(round(idade_anos * 12)) if idade_anos is not None else None
 
-    base_tempo_exigido = 35.0 if sexo == "M" else 30.0
-    base_coef = 20 if sexo == "M" else 15
-    idade_min_idade = 65.0 if sexo == "M" else 62.0
-    carencia_min_anos = 15.0
+    sexo_norm = (sexo or "M").strip().upper()
+    dt_reforma_corte = datetime(2019, 11, 13)
+    filiado_apos_reforma = bool(dt_primeira_contrib and dt_primeira_contrib > dt_reforma_corte)
+
+    base_tempo_exigido = 35.0 if sexo_norm == "M" else 30.0
+    if sexo_norm == "M":
+        idade_min_idade = 65.0
+        carencia_min_anos = 20.0 if filiado_apos_reforma else 15.0
+        base_coef = 20
+    else:
+        idade_min_idade = 62.0
+        carencia_min_anos = 15.0
+        base_coef = 15
 
     def _rmi_com_anos(anos_proj: float, usar_80: bool = False):
         base_media = media_80_maiores if (usar_80 and media_80_maiores > 0) else media_100
@@ -224,8 +234,13 @@ def calcular_blocos_aposentadoria(
 
     if anos_contrib < carencia_min_anos:
         falta_car = carencia_min_anos - anos_contrib
+        detalhe_novo_filiado = (
+            " (novo filiado após 13/11/2019)"
+            if (sexo_norm == "M" and filiado_apos_reforma)
+            else ""
+        )
         pend_idade.append(
-            f"Faltam {falta_car:.1f} anos de contribuição para o mínimo de {int(carencia_min_anos)} anos"
+            f"Faltam {falta_car:.1f} anos de contribuição para o mínimo de {int(carencia_min_anos)} anos{detalhe_novo_filiado}"
         )
         if anos_para_idade is not None:
             anos_para_idade = max(anos_para_idade, falta_car)
@@ -482,8 +497,14 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
         {"Indicador": "Data de Nascimento / Idade Atual", "Valor": f"{data_nascimento} ({idade_atual})"},
         {"Indicador": "Ambiente de Trabalho Informado", "Valor": "Operacional / Área de Risco" if ambiente_operacional else "Administrativo / Escritório"},
         {"Indicador": "Soma Bruta de Todos os Vínculos", "Valor": f"{dias_brutos} dias ({formatar_ymd(dias_brutos)})"},
-        {"Indicador": "Períodos Concomitantes Descontados", "Valor": f"{dias_concomitantes} dias"},
-        {"Indicador": "TEMPO LÍQUIDO DE CONTRIBUIÇÃO (COMUM)", "Valor": f"{dias_liquidos} dias ({formatar_ymd(dias_liquidos)})"},
+        {
+            "Indicador": "TEMPO LÍQUIDO DE CONTRIBUIÇÃO (COMUM)",
+            "Valor": (
+                f"{dias_liquidos} dias ({formatar_ymd(dias_liquidos)}) — descontados {dias_concomitantes} dias concomitantes"
+                if dias_concomitantes and dias_concomitantes > 0
+                else f"{dias_liquidos} dias ({formatar_ymd(dias_liquidos)})"
+            ),
+        },
     ])
 
     fator_conv = 1.4 if sexo == "M" else 1.2
@@ -561,6 +582,21 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
     rmi_regra_comum_hoje = max(piso_2026, min(teto_2026, media_100 * coef_reforma)) if media_100 > 0 else 0.0
     rmi_regra_pcd_100 = max(piso_2026, min(teto_2026, media_80_maiores)) if media_80_maiores > 0 else 0.0
 
+    datas_inicio_dt = []
+    for v in vinculos:
+        if v.get("Data_Admissao"):
+            try:
+                datas_inicio_dt.append(datetime.strptime(v["Data_Admissao"], "%d/%m/%Y"))
+            except ValueError:
+                pass
+    for comp in remuneracoes_dict.keys():
+        try:
+            mes_c, ano_c = map(int, comp.split("/"))
+            datas_inicio_dt.append(datetime(ano_c, mes_c, 1))
+        except ValueError:
+            pass
+    dt_primeira_contrib = min(datas_inicio_dt) if datas_inicio_dt else None
+
     blocos_apos, texto_blocos = calcular_blocos_aposentadoria(
         sexo=sexo,
         dt_nasc=dt_nasc,
@@ -573,6 +609,7 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
         ambiente_operacional=ambiente_operacional,
         total_dias_bonus_especial=total_dias_bonus_especial,
         possui_pcd=possui_pcd,
+        dt_primeira_contrib=dt_primeira_contrib,
     )
 
     linhas_simulacoes_resumo = [
