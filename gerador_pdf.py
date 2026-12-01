@@ -269,7 +269,7 @@ class ParecerPrevidenciarioPDF(FPDF):
 
         with self.table(
             borders_layout="ALL",
-            cell_fill_color=estilo_zebra,
+            cell_fill_color=(250, 251, 253),
             cell_fill_mode="ROWS",
             col_widths=larguras,
             headings_style=estilo_cab,
