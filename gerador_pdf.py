@@ -23,7 +23,7 @@ def _limpar_rotulo_aba(nome_aba: str) -> str:
     return limpo
 
 
-def _quebrar_tokens_longos(texto: str, max_len: int = 36) -> str:
+def _quebrar_tokens_longos(texto: str, max_len: int = 34) -> str:
     partes = []
     for palavra in str(texto).split(" "):
         if len(palavra) > max_len:
@@ -34,22 +34,39 @@ def _quebrar_tokens_longos(texto: str, max_len: int = 36) -> str:
     return " ".join(partes)
 
 
-def _contar_linhas_texto(pdf: FPDF, texto: str, largura_col: float, tamanho_fonte: float, alt_linha: float) -> int:
-    limpo = _quebrar_tokens_longos(_sanitizar_texto(texto), max_len=36)
+def _simular_linhas_celula(pdf: FPDF, texto: str, largura_col: float, tamanho_fonte: float, bold: bool = False) -> list[str]:
+    limpo = _quebrar_tokens_longos(_sanitizar_texto(texto), max_len=34)
     if not limpo:
-        return 1
-    efetiva = max(largura_col - 2.4, 8.0)
-    pdf.set_font("Helvetica", "", tamanho_fonte)
-    total = 0
+        return [""]
+    efetiva = max(largura_col - 2.6, 8.0)
+    pdf.set_font("Helvetica", "B" if bold else "", tamanho_fonte)
+
+    linhas_finais: list[str] = []
     for paragrafo in limpo.split("\n"):
-        linhas = pdf.multi_cell(efetiva, alt_linha, paragrafo)
-        if isinstance(linhas, list):
-            total += max(len(linhas), 1)
-        else:
-            # Estimativa segura baseada na largura em mm da fonte Helvetica
-            larg_str = max(pdf.get_string_width(paragrafo), 0.1)
-            total += max(int((larg_str / efetiva) + 0.999), 1)
-    return max(total, 1)
+        palavras = paragrafo.split(" ")
+        atual = ""
+        for pal in palavras:
+            candidata = pal if not atual else f"{atual} {pal}"
+            if pdf.get_string_width(candidata) <= efetiva:
+                atual = candidata
+            else:
+                if atual:
+                    linhas_finais.append(atual)
+                if pdf.get_string_width(pal) <= efetiva:
+                    atual = pal
+                else:
+                    ped = ""
+                    for ch in pal:
+                        cand_ch = ped + ch
+                        if pdf.get_string_width(cand_ch) <= efetiva:
+                            ped = cand_ch
+                        else:
+                            if ped:
+                                linhas_finais.append(ped)
+                            ped = ch
+                    atual = ped
+        linhas_finais.append(atual)
+    return linhas_finais if linhas_finais else [""]
 
 
 class _PDFExecutivo(FPDF):
@@ -113,25 +130,22 @@ def _desenhar_linha_tabela(
     cor_fundo: tuple[int, int, int] | None,
     cor_texto: tuple[int, int, int] = (30, 41, 59),
     tamanho_fonte: float = 8.0,
-    alt_linha: float = 4.4,
+    alt_linha: float = 4.5,
 ):
-    preparados = [_quebrar_tokens_longos(_sanitizar_texto(v), max_len=36) for v in valores]
-    max_linhas = 1
-    for val, w, bold in zip(preparados, larguras, negritos):
-        pdf.set_font("Helvetica", "B" if bold else "", tamanho_fonte)
-        n_lin = _contar_linhas_texto(pdf, val, w, tamanho_fonte, alt_linha)
-        if n_lin > max_linhas:
-            max_linhas = n_lin
-
-    h_row = max(max_linhas * alt_linha + 2.4, alt_linha + 2.6)
+    linhas_por_col = [
+        _simular_linhas_celula(pdf, v, w, tamanho_fonte, bold=b)
+        for v, w, b in zip(valores, larguras, negritos)
+    ]
+    max_linhas = max((len(lns) for lns in linhas_por_col), default=1)
+    h_row = max(max_linhas * alt_linha + 2.6, alt_linha + 2.8)
 
     if pdf.get_y() + h_row > pdf.h - pdf.b_margin:
         pdf.add_page()
 
-    x_ini = pdf.get_x()
+    x_ini = pdf.l_margin
     y_ini = pdf.get_y()
 
-    for idx, (val, w, align, bold) in enumerate(zip(preparados, larguras, alinhamentos, negritos)):
+    for idx, (lns_col, w, align, bold) in enumerate(zip(linhas_por_col, larguras, alinhamentos, negritos)):
         x_cel = x_ini + sum(larguras[:idx])
         if cor_fundo is not None:
             pdf.set_fill_color(*cor_fundo)
@@ -139,18 +153,21 @@ def _desenhar_linha_tabela(
         pdf.set_draw_color(215, 222, 232)
         pdf.rect(x_cel, y_ini, w, h_row, style="D")
 
-        pdf.set_xy(x_cel + 1.2, y_ini + 1.2)
         pdf.set_font("Helvetica", "B" if bold else "", tamanho_fonte)
         pdf.set_text_color(*cor_texto)
-        pdf.multi_cell(max(w - 2.4, 6.0), alt_linha, val, align=align)
+        for i_l, ln_txt in enumerate(lns_col):
+            y_l = y_ini + 1.3 + (i_l * alt_linha)
+            pdf.set_xy(x_cel + 1.3, y_l)
+            pdf.cell(max(w - 2.6, 6.0), alt_linha, ln_txt, align=align)
 
     pdf.set_xy(x_ini, y_ini + h_row)
 
 
 def _secao_titulo(pdf: FPDF, titulo: str):
-    if pdf.get_y() + 12 > pdf.h - pdf.b_margin:
+    if pdf.get_y() + 14 > pdf.h - pdf.b_margin:
         pdf.add_page()
-    pdf.ln(2.5)
+    pdf.ln(3.0)
+    pdf.set_x(pdf.l_margin)
     pdf.set_font("Helvetica", "B", 10.5)
     pdf.set_text_color(15, 41, 58)
     pdf.cell(0, 6, _sanitizar_texto(titulo), ln=1)
@@ -159,7 +176,7 @@ def _secao_titulo(pdf: FPDF, titulo: str):
     pdf.set_line_width(0.45)
     pdf.line(pdf.l_margin, y_linha, pdf.w - pdf.r_margin, y_linha)
     pdf.set_line_width(0.2)
-    pdf.ln(2.2)
+    pdf.ln(2.5)
 
 
 def criar_pdf_executivo(caminho_saida: str, df_res, df_fin, parecer_texto: str, abas_completas: dict | None = None):
@@ -171,8 +188,8 @@ def criar_pdf_executivo(caminho_saida: str, df_res, df_fin, parecer_texto: str, 
     if df_res is not None and not df_res.empty:
         col_ind = df_res.columns[0]
         col_val = df_res.columns[1] if len(df_res.columns) > 1 else df_res.columns[0]
-        w_esq = largura_util * 0.36
-        w_dir = largura_util * 0.64
+        w_esq = largura_util * 0.34
+        w_dir = largura_util * 0.66
         for idx_r, (_, row) in enumerate(df_res.iterrows()):
             ind_txt = str(row.get(col_ind, ""))
             val_txt = str(row.get(col_val, ""))
@@ -200,15 +217,15 @@ def criar_pdf_executivo(caminho_saida: str, df_res, df_fin, parecer_texto: str, 
                 fundo,
                 cor_texto=cor_t,
                 tamanho_fonte=7.8,
-                alt_linha=4.3,
+                alt_linha=4.4,
             )
 
     _secao_titulo(pdf, "2. PROJECAO FINANCEIRA E COMPARATIVO DE REGRAS (BASE 2026)")
     if df_fin is not None and not df_fin.empty:
         c_met = df_fin.columns[0]
         c_val = df_fin.columns[1] if len(df_fin.columns) > 1 else df_fin.columns[0]
-        w_esq = largura_util * 0.42
-        w_dir = largura_util * 0.58
+        w_esq = largura_util * 0.40
+        w_dir = largura_util * 0.60
         for idx_f, (_, row) in enumerate(df_fin.iterrows()):
             met_txt = str(row.get(c_met, ""))
             val_txt = str(row.get(c_val, ""))
@@ -224,27 +241,33 @@ def criar_pdf_executivo(caminho_saida: str, df_res, df_fin, parecer_texto: str, 
                 fundo,
                 cor_texto=cor_t,
                 tamanho_fonte=8.0,
-                alt_linha=4.4,
+                alt_linha=4.5,
             )
 
     if parecer_texto:
         _secao_titulo(pdf, "3. PARECER TECNICO E PLANO DE ACAO NO INSS")
         for linha_raw in str(parecer_texto).splitlines():
-            limpo = _quebrar_tokens_longos(_sanitizar_texto(linha_raw), max_len=42)
-            if not limpo.strip():
+            if not linha_raw.strip():
                 pdf.ln(1.5)
                 continue
-            eh_destaque_pend = any(k in limpo.upper() for k in ["ERRO CRITICO", "PENDENCIA", "ACAO:", "FALTAM", "SEM DATA"])
+            eh_destaque_pend = any(k in linha_raw.upper() for k in ["ERRO CRÍTICO", "ERRO CRITICO", "PENDÊNCIA", "PENDENCIA", "AÇÃO:", "ACAO:", "FALTAM", "SEM DATA"])
+            lns_p = _simular_linhas_celula(pdf, linha_raw, largura_util, 8.0, bold=eh_destaque_pend)
+            h_p = len(lns_p) * 4.5 + 1.2
+            if pdf.get_y() + h_p > pdf.h - pdf.b_margin:
+                pdf.add_page()
+            y_p = pdf.get_y()
             if eh_destaque_pend:
                 pdf.set_fill_color(254, 242, 242)
+                pdf.rect(pdf.l_margin, y_p, largura_util, h_p, style="F")
                 pdf.set_text_color(153, 27, 27)
                 pdf.set_font("Helvetica", "B", 8.0)
             else:
-                pdf.set_fill_color(255, 255, 255)
                 pdf.set_text_color(30, 41, 59)
                 pdf.set_font("Helvetica", "", 8.0)
-            pdf.set_x(pdf.l_margin)
-            pdf.multi_cell(largura_util, 4.4, limpo, fill=eh_destaque_pend)
+            for i_lp, lp in enumerate(lns_p):
+                pdf.set_xy(pdf.l_margin + 1.0, y_p + 0.6 + i_lp * 4.5)
+                pdf.cell(largura_util - 2.0, 4.5, lp)
+            pdf.set_xy(pdf.l_margin, y_p + h_p)
 
     if abas_completas:
         for nome_aba, df_aba in abas_completas.items():
@@ -270,7 +293,7 @@ def criar_pdf_executivo(caminho_saida: str, df_res, df_fin, parecer_texto: str, 
                 (15, 41, 58),
                 cor_texto=(255, 255, 255),
                 tamanho_fonte=7.2,
-                alt_linha=4.0,
+                alt_linha=4.1,
             )
 
             for idx_row, (_, r_data) in enumerate(df_aba.iterrows()):
@@ -290,7 +313,7 @@ def criar_pdf_executivo(caminho_saida: str, df_res, df_fin, parecer_texto: str, 
                     fundo_r,
                     cor_texto=cor_r,
                     tamanho_fonte=7.0,
-                    alt_linha=3.9,
+                    alt_linha=4.0,
                 )
 
     pdf.output(caminho_saida)

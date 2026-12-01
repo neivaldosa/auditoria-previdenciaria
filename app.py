@@ -139,11 +139,11 @@ def aplicar_logo_todas_abas_excel(buffer_excel):
             dim = ws.column_dimensions[col_letter]
             atual = dim.width or 14
             if col_letter == "B":
-                dim.width = max(atual, 44)
+                dim.width = max(atual, 48)
             elif col_letter == "C":
-                dim.width = max(atual, 62)
+                dim.width = max(atual, 78)
             else:
-                dim.width = max(atual, 24)
+                dim.width = max(atual, 26)
 
         for r_idx in range(4, ws.max_row + 1):
             maior_linhas = 1
