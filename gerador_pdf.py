@@ -1,3 +1,4 @@
+```python
 import os
 import re
 import tempfile
@@ -55,7 +56,7 @@ class ParecerPrevidenciarioPDF(FPDF):
         self.texto = (50, 58, 69)
         self.cinza = (244, 246, 249)
         self.borda = (218, 223, 230)
-
+        self.vermelho = (185, 28, 28)
 
     def _logo_vetorial(self, x, y, tam, fundo=False):
         if fundo:
@@ -75,7 +76,7 @@ class ParecerPrevidenciarioPDF(FPDF):
         ]
         for i in range(len(pts)):
             a, b = pts[i], pts[(i + 1) % len(pts)]
-            self.line(a, a, b, b)
+            self.line(a[0], a[1], b[0], b[1])
         self.set_line_width(max(0.3, tam * 0.035))
         self.line(cx, cy - 5.0 * s, cx, cy + 1.5 * s)
         self.line(cx - 4.4 * s, cy - 3.8 * s, cx + 4.4 * s, cy - 3.8 * s)
@@ -132,7 +133,7 @@ class ParecerPrevidenciarioPDF(FPDF):
         self.set_font("Helvetica", "", 7.3)
         self.set_text_color(90, 98, 110)
         self.cell(0, 3.8, "WhatsApp: +55 21 96880-7955  |  E-mail: inteligenciaprevidenciariaaudi@gmail.com", ln=True)
-        
+
         self.set_x(29)
         self.set_font("Helvetica", "I", 6.8)
         self.set_text_color(130, 138, 150)
@@ -186,6 +187,36 @@ class ParecerPrevidenciarioPDF(FPDF):
         self.set_text_color(*self.texto)
         self.multi_cell(larg - 10.5, 4.2, corpo)
         self.set_y(y0 + alt + 2.5)
+
+    def bloco_aposentadoria_vermelho(self, linha_bloco):
+        x0, y0, larg = 15, self.get_y(), 180
+        titulo_b = linha_bloco.split(":", 1)[0].replace("•", "").strip() if ":" in linha_bloco else "Modalidade"
+        resto_b = linha_bloco.split(":", 1)[1].strip() if ":" in linha_bloco else linha_bloco
+
+        self.set_font("Helvetica", "", 7.8)
+        linhas = self.multi_cell(larg - 10, 4.1, resto_b, split_only=True)
+        alt = 10.5 + len(linhas) * 4.1
+        if y0 + alt > 272:
+            self.add_page()
+            y0 = self.get_y()
+
+        self.set_fill_color(255, 252, 252)
+        self.set_draw_color(235, 165, 165)
+        self.rect(x0, y0, larg, alt, style="DF")
+        self.set_fill_color(*self.vermelho)
+        self.rect(x0, y0, 3.5, alt, style="F")
+
+        self.set_xy(x0 + 6.5, y0 + 2.0)
+        self.set_font("Helvetica", "B", 8.2)
+        self.set_text_color(*self.vermelho)
+        self.cell(0, 4.4, f"[PENDÊNCIAS & ESTIMATIVA]  {titulo_b}", ln=True)
+
+        self.set_xy(x0 + 6.5, y0 + 6.6)
+        self.set_font("Helvetica", "B", 7.8)
+        self.set_text_color(*self.vermelho)
+        self.multi_cell(larg - 10.5, 4.1, resto_b)
+        self.set_y(y0 + alt + 2.2)
+
     def adicionar_tabela_detalhada(self, titulo_secao, df):
         if df is None or df.empty:
             return
@@ -232,6 +263,7 @@ class ParecerPrevidenciarioPDF(FPDF):
                 for val in linha_df:
                     row_d.cell(val)
 
+
 def _parse_texto(txt, dados):
     if not txt:
         return
@@ -242,8 +274,9 @@ def _parse_texto(txt, dados):
     if m2 and not dados.get("nascimento_idade"):
         dados["nascimento_idade"] = m2.group(1).strip()
 
-    b1 = re.search(r"1\.\s*TEMPO LÍQUIDO DE CONTRIBUIÇÃO\s*\n(.*?)(?=\n\s*2\.|\Z)", txt, re.S)
-    b2 = re.search(r"2\.\s*PENDÊNCIAS NO MEU INSS\s*\n(.*?)(?=\n\s*3\.|\Z)", txt, re.S)
+    b1 = re.search(r"1\.\s*TEMPO LÍQUIDO DE CONTRIBUIÇÃO\s*\n(.*?)(?=\n\s*2\.|\n\s*BLOCOS POR TIPO|\Z)", txt, re.S)
+    b2 = re.search(r"2\.\s*PENDÊNCIAS NO MEU INSS\s*\n(.*?)(?=\n\s*BLOCOS POR TIPO|\n\s*3\.|\Z)", txt, re.S)
+    bb = re.search(r"BLOCOS POR TIPO DE APOSENTADORIA\s*\n(.*?)(?=\n\s*3\.|\Z)", txt, re.S)
     b3 = re.search(r"3\.\s*ANÁLISE ESPECIAL E PCD.*?\n(.*)", txt, re.S)
 
     if b1:
@@ -257,6 +290,10 @@ def _parse_texto(txt, dados):
             dados["concomitantes"] = mc.group(1).strip()
     if b2:
         dados["texto_pendencias"] = b2.group(1).strip()
+    if bb:
+        dados["blocos_aposentadoria_linhas"] = [
+            ln.strip() for ln in bb.group(1).strip().splitlines() if ln.strip()
+        ]
     if b3:
         dados["texto_especial_pcd"] = b3.group(1).strip()
         mv = re.search(r"estimativa de\s*(R\$\s*[\d\.,]+)\s*para\s*(R\$\s*[\d\.,]+)\s*\(([^)]+)\)", dados["texto_especial_pcd"])
@@ -289,6 +326,12 @@ def gerar_relatorio_pdf(dados, caminho_saida="Dossie_Auditoria_Previdenciaria.pd
     pdf.linha("Estimativa RMI Aposentadoria PCD (100% da Média):", str(dados.get("rmi_pcd", "-")), destaque=True)
     pdf.linha("Diferença Mensal a Favor da Regra PCD:", str(dados.get("diferenca_mensal", "-")), destaque=True, cor_val=(22, 130, 76))
 
+    blocos_linhas = dados.get("blocos_aposentadoria_linhas") or []
+    if blocos_linhas:
+        pdf.secao("2B. BLOCOS POR TIPO DE APOSENTADORIA — TEMPO, VALOR E PENDÊNCIAS")
+        for ln in blocos_linhas:
+            pdf.bloco_aposentadoria_vermelho(ln)
+
     pdf.secao("3. PARECER TÉCNICO E PLANO DE AÇÃO NO INSS")
     pdf.card("TEMPO COMPROVADO", "1. TEMPO LÍQUIDO DE CONTRIBUIÇÃO APURADO", str(dados.get("texto_tempo", "-")), (15, 41, 58), (243, 246, 250))
     pdf.card("AÇÃO NECESSÁRIA", "2. PENDÊNCIAS E INDICADORES NO MEU INSS", str(dados.get("texto_pendencias", "Nenhuma pendência crítica.")), (185, 45, 45), (253, 245, 245))
@@ -301,6 +344,7 @@ def gerar_relatorio_pdf(dados, caminho_saida="Dossie_Auditoria_Previdenciaria.pd
             ("3. ⚠️ APOSENT. ESPECIAL", "ANEXO III — ANÁLISE DE APOSENTADORIA ESPECIAL E GILRAT/PPP"),
             ("4. ♿ REGRA PCD (LC 142)", "ANEXO IV — SIMULAÇÃO DE ENQUADRAMENTO PCD (LC 142/2013)"),
             ("5. 💰 VALOR ESTIMADO (RMI)", "ANEXO V — MEMÓRIA DE CÁLCULO FINANCEIRO (RMI DESDE 07/1994)"),
+            ("7. 📊 CENÁRIOS E PENDÊNCIAS", "ANEXO VI — BLOCOS POR TIPO DE APOSENTADORIA E PENDÊNCIAS"),
         ]
         for chave_aba, titulo_anexo in mapa_secoes:
             if chave_aba in abas_completas:
@@ -311,6 +355,7 @@ def gerar_relatorio_pdf(dados, caminho_saida="Dossie_Auditoria_Previdenciaria.pd
         os.makedirs(pasta, exist_ok=True)
     pdf.output(caminho_saida)
     return caminho_saida
+
 
 def criar_pdf_executivo(*args, **kwargs):
     dados, caminho_saida, textos = {}, None, []
@@ -347,7 +392,7 @@ def criar_pdf_executivo(*args, **kwargs):
                         dados["competencias"] = valor
                     elif "Teto" in chave:
                         dados["teto_inss"] = valor
-                    elif "100%" in chave and "Média" in chave or "100%" in chave and "Media" in chave:
+                    elif "100%" in chave and ("Média" in chave or "Media" in chave):
                         dados["media_100"] = valor
                     elif "80%" in chave:
                         dados["media_80_pcd"] = valor
