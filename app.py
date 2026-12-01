@@ -770,7 +770,7 @@ if retorno_mp_aprovado:
     st.success(f"✅ Pagamento aprovado ({nome_plano_retornado} — R$ {valor_conversao:.2f})! {detalhe_retorno} Se o status na Área do Assinante ainda não mudou, clique em '🔄 Atualizar'.")
 elif status_pgto == "pendente" or status_mp == "pending":
     st.query_params.clear()
-    st.info("⏳ Seu pagamento está em processamento. Assim que for confirmado, seu acesso será liberado automaticamente.")
+    st.info("⏳ Seu pagamento está em processamento no Mercado Pago. A confirmação automática pode levar até 1 hora (geralmente ocorre em poucos minutos) — clique em '🔄 Atualizar' na Área do Assinante para conferir.")
 elif status_pgto == "falha" or status_mp == "rejected":
     st.query_params.clear()
     st.warning("⚠️ O pagamento não foi concluído. Você pode tentar novamente quando quiser.")
@@ -1717,7 +1717,7 @@ st.markdown(f"""
     <div>
         <div class="hero-badge">Inteligência Previdenciária & Auditoria</div>
         <h1 class="hero-title">Diagnóstico Estratégico de Aposentadoria e CNIS</h1>
-        <p class="hero-subtitle">Análise automatizada de vínculos, auditoria de pendências no INSS, enquadramento PCD (LC 142/2013) e projeção de renda.</p>
+        <p class="hero-subtitle">Auditoria completa do CNIS e simulação de cenários: Regra dos Pontos, Idade Progressiva, Aposentadoria por Idade, Especial (PPP/Risco) e PCD (LC 142/2013).</p>
     </div>
 </div>
 """, unsafe_allow_html=True)
@@ -2257,21 +2257,21 @@ st.markdown(f"""
     </div>
 </div>
 <div style="background-color:#EFF6FF; border:1px solid #BFDBFE; border-left:4px solid #0F293A; color:#0F293A; padding:0.65rem 0.9rem; border-radius:8px; font-size:0.83rem; margin-bottom:0.8rem;">
-    💡 <strong>Como funciona a liberação automática:</strong> Crie sua conta gratuita em <strong>"🔐 Área do Assinante"</strong> (na barra lateral esquerda no computador ou em <strong>"🔐 ENTRAR NA CONTA OU CONFIGURAR PERFIL"</strong> no celular) antes de pagar e conclua o Pix ou Cartão no Mercado Pago. Assim que o pagamento for aprovado, clique em <strong>"🔄 Atualizar"</strong> para liberar o acesso na hora!
+    💡 <strong>Como funciona a liberação automática (prazo de compensação de até 1 hora):</strong> Crie sua conta gratuita em <strong>"🔐 Área do Assinante"</strong> (na barra lateral esquerda no computador ou em <strong>"🔐 ENTRAR NA CONTA OU CONFIGURAR PERFIL"</strong> no celular) antes de pagar e conclua o Pix ou Cartão no Mercado Pago. A confirmação bancária do Mercado Pago é automática e pode levar <strong>até 1 hora</strong> (geralmente ocorre em poucos minutos) — basta clicar em <strong>"🔄 Atualizar"</strong> na Área do Assinante para conferir o saldo.
 </div>
-<div style="font-size: 1.05rem; font-weight: 700; color: #0F293A; margin-top: 0.4rem;">📋 O que está incluso no seu Dossiê Completo de Auditoria (6 Módulos):</div>
+<div style="font-size: 1.05rem; font-weight: 700; color: #0F293A; margin-top: 0.4rem;">📋 O que está incluso no seu Dossiê Completo de Auditoria (6 Módulos + Simulador de Regras):</div>
 <div class="feature-grid">
     <div class="feature-card">
         <div class="feature-title">📄 1. Parecer Executivo</div>
-        <p class="feature-desc">Diagnóstico jurídico-técnico com riscos, oportunidades e plano de ação no Meu INSS.</p>
+        <p class="feature-desc">Diagnóstico jurídico-técnico com riscos, pendências críticas e plano de ação no Meu INSS.</p>
     </div>
     <div class="feature-card">
         <div class="feature-title">📋 2. Auditoria de Vínculos</div>
         <p class="feature-desc">Varredura de indicadores ocultos do INSS, faltas de baixa e guias concomitantes.</p>
     </div>
     <div class="feature-card">
-        <div class="feature-title">⏱️ 3. Resumo de Tempo</div>
-        <p class="feature-desc">Cálculo exato do tempo líquido, descontando períodos sobrepostos automaticamente.</p>
+        <div class="feature-title">⏱️ 3. Tempo & Modalidades</div>
+        <p class="feature-desc">Tempo líquido exato e simulação de <strong>Pontos, Idade Progressiva e Aposentadoria por Idade</strong>.</p>
     </div>
     <div class="feature-card">
         <div class="feature-title">🏭 4. Especial (Risco)</div>
@@ -2302,7 +2302,7 @@ with col_faq:
         st.markdown("Obter acesso aos detalhes do seu CNIS e realizar uma auditoria prévia antes de dar entrada na aposentadoria é crucial para evitar dor de cabeça, indeferimentos ou perda de tempo de contribuição em um momento em que você quer descansar. Dependendo do caso, os relatórios da **Inteligência Previdenciária & Auditoria** entregam o diagnóstico técnico completo por uma fração do custo de uma consulta particular.")
 
     with st.expander("Qual é a diferença entre Cálculo Previdenciário e Planejamento Previdenciário?"):
-        st.markdown("O **Cálculo Previdenciário** é voltado à apuração do tempo líquido e do valor estimado do benefício a partir dos seus salários desde julho de 1994. Já o **Planejamento Previdenciário** compara regras e cenários distintos (Regra Geral, Aposentadoria Especial por exposição a risco e Aposentadoria PCD pela LC 142/2013) para mostrar qual caminho é mais vantajoso para você.")
+        st.markdown("O **Cálculo Previdenciário** é voltado à apuração do tempo líquido e do valor estimado do benefício a partir dos seus salários desde julho de 1994. Já o **Planejamento Previdenciário** compara todas as modalidades aplicáveis ao seu perfil (**Regra dos Pontos, Idade Mínima Progressiva, Aposentadoria por Idade, Aposentadoria Especial/PPP e Aposentadoria PCD pela LC 142/2013**), mostrando o tempo estimado, o valor projetado e o que falta em cada regra.")
 
     with st.expander("Onde encontro essas funcionalidades?"):
         st.markdown("Basta enviar o PDF do seu CNIS no quadro de envio acima. Você pode escolher o **Dossiê Completo Avulso** (para analisar 1 extrato com downloads em PDF e Excel) ou os **Passes Ilimitados de 7 dias ou 30 dias** para realizar simulações distintas conforme a sua situação.")
