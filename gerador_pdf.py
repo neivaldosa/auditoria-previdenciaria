@@ -140,11 +140,29 @@ class ParecerPrevidenciarioPDF(FPDF):
         self.cell(125, 3.8, f"Gerado em {dt}  |  Documento Confidencial - Protegido pela LGPD")
         self.cell(0, 3.8, f"Página {self.page_no()} de {{nb}}", align="R")
 
+    def _sanitizar_pdf(texto):
+       if texto is None:
+        return ""
+    s = str(texto)
+    mapa = {
+        "\u2014": " - ",
+        "\u2013": " - ",
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2022": "-",
+        "\u2026": "...",
+        "\u00a0": " ",
+    }
+    for k, v in mapa.items():
+        s = s.replace(k, v)
+    return s.encode("latin-1", errors="replace").decode("latin-1")
     def secao(self, titulo):
         self.ln(2)
         self.set_font("Helvetica", "B", 10)
         self.set_text_color(*self.azul)
-        self.cell(0, 6, titulo, ln=True)
+        self.cell(0, 6, _sanitizar_pdf(titulo), ln=True)
         self.set_draw_color(*self.dourado)
         self.set_line_width(0.3)
         self.line(15, self.get_y(), 195, self.get_y())
@@ -300,7 +318,6 @@ def _parse_texto(txt, dados):
             dados.setdefault("rmi_comum", mv.group(1).strip())
             dados.setdefault("rmi_pcd", mv.group(2).strip())
             dados.setdefault("diferenca_mensal", mv.group(3).strip())
-
 
 def gerar_relatorio_pdf(dados, caminho_saida="Dossie_Auditoria_Previdenciaria.pdf", abas_completas=None):
     pdf = ParecerPrevidenciarioPDF()
