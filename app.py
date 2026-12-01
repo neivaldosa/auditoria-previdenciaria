@@ -170,6 +170,7 @@ import urllib.error
 import urllib.request
 
 
+@st.cache_data
 def _carregar_prova_dossie_b64() -> str:
     candidatos = [
         "prova_resultados_dossie.png",
@@ -188,6 +189,7 @@ def _carregar_prova_dossie_b64() -> str:
     return ""
 
 
+@st.cache_data
 def _carregar_prova_seguranca_b64() -> str:
     candidatos = [
         "prova_seguranca_gemini.png",
@@ -553,6 +555,7 @@ PLANOS = {
 }
 
 
+@st.cache_data(ttl=1800, show_spinner=False)
 def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
     if plano_id not in PLANOS:
         raise ValueError(f"Plano inválido: {plano_id}")
