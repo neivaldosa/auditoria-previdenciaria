@@ -8,6 +8,26 @@ from fpdf.fonts import FontFace
 _CACHE_LOGO_TRANSP = None
 
 
+def _sanitizar_pdf(texto):
+    if texto is None:
+        return ""
+    s = str(texto)
+    mapa = {
+        "\u2014": " - ",
+        "\u2013": " - ",
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2022": "-",
+        "\u2026": "...",
+        "\u00a0": " ",
+    }
+    for k, v in mapa.items():
+        s = s.replace(k, v)
+    return s.encode("latin-1", errors="replace").decode("latin-1")
+
+
 def _achar_logo():
     base = os.path.dirname(os.path.abspath(__file__))
     for nome in ["Logo.png", "logo.png", "LOGO.PNG", "Logo.jpg", "logo.jpg"]:
@@ -93,7 +113,7 @@ class ParecerPrevidenciarioPDF(FPDF):
         self.set_xy(15, 7)
         self.set_font("Helvetica", "B", 13.5)
         self.set_text_color(255, 255, 255)
-        self.cell(150, 6.5, "INTELIGÊNCIA PREVIDENCIÁRIA & AUDITORIA", ln=True)
+        self.cell(150, 6.5, _sanitizar_pdf("INTELIGÊNCIA PREVIDENCIÁRIA & AUDITORIA"), ln=True)
 
         self.set_x(15)
         self.set_font("Helvetica", "", 8.2)
@@ -101,7 +121,7 @@ class ParecerPrevidenciarioPDF(FPDF):
         self.cell(
             150,
             5,
-            "DOSSIÊ TÉCNICO DE CNIS, ENQUADRAMENTO PCD (LC 142) E PROJEÇÃO DE RENDA",
+            _sanitizar_pdf("DOSSIÊ TÉCNICO DE CNIS, ENQUADRAMENTO PCD (LC 142) E PROJEÇÃO DE RENDA"),
             ln=True,
         )
 
@@ -126,38 +146,20 @@ class ParecerPrevidenciarioPDF(FPDF):
         self.set_xy(29, y0 + 0.3)
         self.set_font("Helvetica", "B", 8)
         self.set_text_color(*self.azul)
-        self.cell(0, 3.8, "Inteligência Previdenciária & Auditoria", ln=True)
+        self.cell(0, 3.8, _sanitizar_pdf("Inteligência Previdenciária & Auditoria"), ln=True)
 
         self.set_x(29)
         self.set_font("Helvetica", "", 7.3)
         self.set_text_color(90, 98, 110)
-        self.cell(0, 3.8, "WhatsApp: +55 21 96880-7955  |  E-mail: inteligenciaprevidenciariaaudi@gmail.com", ln=True)
+        self.cell(0, 3.8, _sanitizar_pdf("WhatsApp: +55 21 96880-7955  |  E-mail: inteligenciaprevidenciariaaudi@gmail.com"), ln=True)
 
         self.set_x(29)
         self.set_font("Helvetica", "I", 6.8)
         self.set_text_color(130, 138, 150)
         dt = datetime.now().strftime("%d/%m/%Y %H:%M")
-        self.cell(125, 3.8, f"Gerado em {dt}  |  Documento Confidencial - Protegido pela LGPD")
-        self.cell(0, 3.8, f"Página {self.page_no()} de {{nb}}", align="R")
+        self.cell(125, 3.8, _sanitizar_pdf(f"Gerado em {dt}  |  Documento Confidencial - Protegido pela LGPD"))
+        self.cell(0, 3.8, _sanitizar_pdf(f"Página {self.page_no()} de {{nb}}"), align="R")
 
-    def _sanitizar_pdf(texto):
-       if texto is None:
-        return ""
-    s = str(texto)
-    mapa = {
-        "\u2014": " - ",
-        "\u2013": " - ",
-        "\u2018": "'",
-        "\u2019": "'",
-        "\u201c": '"',
-        "\u201d": '"',
-        "\u2022": "-",
-        "\u2026": "...",
-        "\u00a0": " ",
-    }
-    for k, v in mapa.items():
-        s = s.replace(k, v)
-    return s.encode("latin-1", errors="replace").decode("latin-1")
     def secao(self, titulo):
         self.ln(2)
         self.set_font("Helvetica", "B", 10)
@@ -174,16 +176,20 @@ class ParecerPrevidenciarioPDF(FPDF):
         self.set_line_width(0.2)
         self.set_font("Helvetica", "B", 8.5 if destaque else 8.2)
         self.set_text_color(*self.texto)
-        self.cell(105, 6.5, f"  {rotulo}", border=1, fill=True)
+        self.cell(105, 6.5, _sanitizar_pdf(f"  {rotulo}"), border=1, fill=True)
 
         self.set_text_color(*(cor_val if cor_val else (self.azul if destaque else self.texto)))
         self.set_font("Helvetica", "B" if (destaque or cor_val) else "", 8.5 if destaque else 8.2)
-        self.cell(75, 6.5, f"  {valor}", border=1, fill=True, ln=True)
+        self.cell(75, 6.5, _sanitizar_pdf(f"  {valor}"), border=1, fill=True, ln=True)
 
     def card(self, badge, titulo, corpo, cor_borda, cor_fundo):
         x0, y0, larg = 15, self.get_y(), 180
+        badge_limpo = _sanitizar_pdf(badge)
+        titulo_limpo = _sanitizar_pdf(titulo)
+        corpo_limpo = _sanitizar_pdf(corpo)
+
         self.set_font("Helvetica", "", 8.0)
-        linhas = self.multi_cell(larg - 10, 4.2, corpo, split_only=True)
+        linhas = self.multi_cell(larg - 10, 4.2, corpo_limpo, split_only=True)
         alt = 10 + len(linhas) * 4.2
         if y0 + alt > 272:
             self.add_page()
@@ -197,18 +203,19 @@ class ParecerPrevidenciarioPDF(FPDF):
         self.set_xy(x0 + 6.5, y0 + 2.0)
         self.set_font("Helvetica", "B", 8.0)
         self.set_text_color(*cor_borda)
-        self.cell(0, 4.5, f"[{badge}]  {titulo}", ln=True)
+        self.cell(0, 4.5, f"[{badge_limpo}]  {titulo_limpo}", ln=True)
 
         self.set_xy(x0 + 6.5, y0 + 6.8)
         self.set_font("Helvetica", "", 8.0)
         self.set_text_color(*self.texto)
-        self.multi_cell(larg - 10.5, 4.2, corpo)
+        self.multi_cell(larg - 10.5, 4.2, corpo_limpo)
         self.set_y(y0 + alt + 2.5)
 
     def bloco_aposentadoria_vermelho(self, linha_bloco):
         x0, y0, larg = 15, self.get_y(), 180
-        titulo_b = linha_bloco.split(":", 1)[0].replace("•", "").strip() if ":" in linha_bloco else "Modalidade"
-        resto_b = linha_bloco.split(":", 1)[1].strip() if ":" in linha_bloco else linha_bloco
+        texto_bloco = _sanitizar_pdf(linha_bloco)
+        titulo_b = texto_bloco.split(":", 1)[0].lstrip("- ").strip() if ":" in texto_bloco else "Modalidade"
+        resto_b = texto_bloco.split(":", 1)[1].strip() if ":" in texto_bloco else texto_bloco
 
         self.set_font("Helvetica", "", 7.8)
         linhas = self.multi_cell(larg - 10, 4.1, resto_b, split_only=True)
@@ -226,7 +233,7 @@ class ParecerPrevidenciarioPDF(FPDF):
         self.set_xy(x0 + 6.5, y0 + 2.0)
         self.set_font("Helvetica", "B", 8.2)
         self.set_text_color(*self.vermelho)
-        self.cell(0, 4.4, f"[PENDÊNCIAS & ESTIMATIVA]  {titulo_b}", ln=True)
+        self.cell(0, 4.4, f"[PENDENCIAS & ESTIMATIVA]  {titulo_b}", ln=True)
 
         self.set_xy(x0 + 6.5, y0 + 6.6)
         self.set_font("Helvetica", "B", 7.8)
@@ -241,7 +248,7 @@ class ParecerPrevidenciarioPDF(FPDF):
         self.secao(titulo_secao)
 
         df_limpo = df.fillna("-").astype(str)
-        colunas = [str(c).replace("_", " ") for c in df_limpo.columns]
+        colunas = [_sanitizar_pdf(str(c).replace("_", " ")) for c in df_limpo.columns]
         num_cols = len(colunas)
         larg_util = self.w - 30
 
@@ -278,7 +285,7 @@ class ParecerPrevidenciarioPDF(FPDF):
             for _, linha_df in df_limpo.iterrows():
                 row_d = tabela.row()
                 for val in linha_df:
-                    row_d.cell(val)
+                    row_d.cell(_sanitizar_pdf(val))
 
 
 def _parse_texto(txt, dados):
@@ -319,6 +326,7 @@ def _parse_texto(txt, dados):
             dados.setdefault("rmi_pcd", mv.group(2).strip())
             dados.setdefault("diferenca_mensal", mv.group(3).strip())
 
+
 def gerar_relatorio_pdf(dados, caminho_saida="Dossie_Auditoria_Previdenciaria.pdf", abas_completas=None):
     pdf = ParecerPrevidenciarioPDF()
     pdf.alias_nb_pages()
@@ -355,12 +363,12 @@ def gerar_relatorio_pdf(dados, caminho_saida="Dossie_Auditoria_Previdenciaria.pd
 
     if abas_completas and isinstance(abas_completas, dict):
         mapa_secoes = [
-            ("1. 📋 CNIS EXTRAÍDO", "ANEXO I — AUDITORIA DETALHADA DE VÍNCULOS E PENDÊNCIAS DO CNIS"),
-            ("2. ⏱️ TEMPO LÍQUIDO", "ANEXO II — APURAÇÃO DE TEMPO LÍQUIDO DE CONTRIBUIÇÃO"),
-            ("3. ⚠️ APOSENT. ESPECIAL", "ANEXO III — ANÁLISE DE APOSENTADORIA ESPECIAL E GILRAT/PPP"),
-            ("4. ♿ REGRA PCD (LC 142)", "ANEXO IV — SIMULAÇÃO DE ENQUADRAMENTO PCD (LC 142/2013)"),
-            ("5. 💰 VALOR ESTIMADO (RMI)", "ANEXO V — MEMÓRIA DE CÁLCULO FINANCEIRO (RMI DESDE 07/1994)"),
-            ("7. 📊 CENÁRIOS E PENDÊNCIAS", "ANEXO VI — BLOCOS POR TIPO DE APOSENTADORIA E PENDÊNCIAS"),
+            ("1. 📋 CNIS EXTRAÍDO", "ANEXO I - AUDITORIA DETALHADA DE VÍNCULOS E PENDÊNCIAS DO CNIS"),
+            ("2. ⏱️ TEMPO LÍQUIDO", "ANEXO II - APURAÇÃO DE TEMPO LÍQUIDO DE CONTRIBUIÇÃO"),
+            ("3. ⚠️ APOSENT. ESPECIAL", "ANEXO III - ANÁLISE DE APOSENTADORIA ESPECIAL E GILRAT/PPP"),
+            ("4. ♿ REGRA PCD (LC 142)", "ANEXO IV - SIMULAÇÃO DE ENQUADRAMENTO PCD (LC 142/2013)"),
+            ("5. 💰 VALOR ESTIMADO (RMI)", "ANEXO V - MEMÓRIA DE CÁLCULO FINANCEIRO (RMI DESDE 07/1994)"),
+            ("7. 📊 CENÁRIOS E PENDÊNCIAS", "ANEXO VI - BLOCOS POR TIPO DE APOSENTADORIA E PENDÊNCIAS"),
         ]
         for chave_aba, titulo_anexo in mapa_secoes:
             if chave_aba in abas_completas:
