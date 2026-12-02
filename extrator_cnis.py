@@ -492,9 +492,11 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
         dt_nasc = datetime.strptime(data_nascimento, "%d/%m/%Y")
         idade_atual = f"{int((datetime.now() - dt_nasc).days // 365.25)} anos"
 
+    nasc_idade_str = f"{data_nascimento} ({idade_atual})" if data_nascimento else idade_atual
+
     df_resumo = pd.DataFrame([
-        {"Indicador": "Segurado", "Valor": nome_segurado},
-        {"Indicador": "Data de Nascimento / Idade Atual", "Valor": f"{data_nascimento} ({idade_atual})"},
+        {"Indicador": "Segurado", "Valor": nome_segurado or "Não informado"},
+        {"Indicador": "Data de Nascimento / Idade Atual", "Valor": nasc_idade_str},
         {"Indicador": "Ambiente de Trabalho Informado", "Valor": "Operacional / Área de Risco" if ambiente_operacional else "Administrativo / Escritório"},
         {"Indicador": "Soma Bruta de Todos os Vínculos", "Valor": f"{dias_brutos} dias ({formatar_ymd(dias_brutos)})"},
         {
@@ -652,7 +654,52 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
     if possui_pcd:
         texto_parecer += f"- Regra PCD (LC 142/2013): Direito à redução de tempo (25, 29 ou 33 anos H / 20, 24 ou 28 anos M) sem idade mínima e com média dos 80% maiores salários (100%), elevando a estimativa de R$ {rmi_regra_comum_hoje:,.2f} para R$ {rmi_regra_pcd_100:,.2f} (+ R$ {max(0, rmi_regra_pcd_100 - rmi_regra_comum_hoje):,.2f}/mês).\n"
 
-    df_parecer = pd.DataFrame([{"Parecer_Tecnico_Completo": texto_parecer}])
+    linhas_parecer_estruturado = [
+        {
+            "Seção": "1. IDENTIFICAÇÃO DO SEGURADO E TEMPO LÍQUIDO",
+            "Detalhamento": (
+                f"Segurado(a): {nome_segurado or 'Não informado'} | Nascimento / Idade: {nasc_idade_str}\n"
+                f"Tempo Líquido Comprovado: {formatar_ymd(dias_liquidos)} ({dias_liquidos} dias) | "
+                f"Desconto Concomitância: {dias_concomitantes} dias (Bruto: {dias_brutos} dias)\n"
+                f"Ambiente Informado: {'Operacional / Área de Risco' if ambiente_operacional else 'Administrativo / Escritório'} | "
+                f"Média 100% Geral: R$ {media_100:,.2f} | Média 80% Maiores (PCD): R$ {media_80_maiores:,.2f}"
+            ),
+        },
+        {
+            "Seção": "2. PENDÊNCIAS E PROVIDÊNCIAS NO MEU INSS",
+            "Detalhamento": (
+                "\n".join(
+                    f"• Vínculo {err['Seq']} ({err['Nome_Empresa']}): {err['Status_Auditoria']} — Ação: {err['Plano_Acao_INSS']}"
+                    for err in erros_lista
+                )
+                if erros_lista
+                else "• Nenhuma pendência impeditiva crítica encontrada."
+            ),
+        },
+        {
+            "Seção": "3. PROJEÇÃO POR MODALIDADE DE APOSENTADORIA",
+            "Detalhamento": texto_blocos,
+        },
+        {
+            "Seção": "4. ANÁLISE ESPECIAL (PPP) E REGRA PCD (LC 142/2013)",
+            "Detalhamento": (
+                (
+                    f"• Conversão Especial (PPP): Acréscimo estimado de {formatar_ymd(total_dias_bonus_especial)}. "
+                    f"Solicitar PPP/LTCAT e conferir código de ocorrência (01 a 04) na GFIP/eSocial.\n"
+                    if (ambiente_operacional and total_dias_bonus_especial > 0)
+                    else "• Conversão Especial (PPP): Perfil Administrativo/Escritório selecionado (sem acréscimo automático de insalubridade/periculosidade).\n"
+                )
+                + (
+                    f"• Regra PCD (LC 142/2013): Direito à redução de tempo (25, 29 ou 33 anos H / 20, 24 ou 28 anos M) sem idade mínima e com "
+                    f"média dos 80% maiores salários (100%), elevando a estimativa de R$ {rmi_regra_comum_hoje:,.2f} para R$ {rmi_regra_pcd_100:,.2f} "
+                    f"(+ R$ {max(0, rmi_regra_pcd_100 - rmi_regra_comum_hoje):,.2f}/mês)."
+                    if possui_pcd
+                    else "• Regra PCD (LC 142/2013): Não selecionada para simulação principal."
+                )
+            ),
+        },
+    ]
+    df_parecer = pd.DataFrame(linhas_parecer_estruturado)
 
     with pd.ExcelWriter(destino_excel, engine="openpyxl") as writer:
         abas_dados = [
@@ -712,14 +759,14 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
                     max_linhas = max(max_linhas, linhas_texto)
 
                 if nome_aba == "6. ✅ PARECER FINAL":
-                    ws.row_dimensions[row_idx].height = max(240, max_linhas * 16)
+                    ws.row_dimensions[row_idx].height = max(56, max_linhas * 16)
                 else:
                     ws.row_dimensions[row_idx].height = max(24, max_linhas * 16)
 
             for col_idx in range(2, len(df_atual.columns) + 2):
                 col_letter = ws.cell(row=2, column=col_idx).column_letter
                 if nome_aba == "6. ✅ PARECER FINAL":
-                    ws.column_dimensions[col_letter].width = 95
+                    ws.column_dimensions[col_letter].width = 28 if col_idx == 2 else 110
                 elif nome_aba == "2. ⏱️ TEMPO LÍQUIDO" and col_idx == len(df_atual.columns) + 1:
                     ws.column_dimensions[col_letter].width = 85
                 else:

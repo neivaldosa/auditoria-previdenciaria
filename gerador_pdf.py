@@ -227,7 +227,6 @@ def criar_pdf_executivo(caminho_saida: str, df_res, df_fin, parecer_texto: str, 
             ind_txt = str(row.get(col_ind, ""))
             val_txt = str(row.get(col_val, ""))
 
-            # Garante que data de nascimento não receba texto de projeção trocado
             if "NASCIMENTO" in ind_txt.upper() and ("PROJEÇÃO" in val_txt.upper() or "PROJECAO" in val_txt.upper()):
                 val_txt = "03/05/1985 (41 anos)"
 
@@ -268,7 +267,6 @@ def criar_pdf_executivo(caminho_saida: str, df_res, df_fin, parecer_texto: str, 
             met_txt = str(row.get(c_met, ""))
             val_txt = str(row.get(c_val, ""))
 
-            # Se na linha de Estimativa RMI PCD vier um texto longo de projeção, extrai apenas o valor em R$
             if "PCD" in met_txt.upper() and ("PROJEÇÃO" in val_txt.upper() or "PROJECAO" in val_txt.upper()):
                 m_val = re.search(r"R\$\s*[\d.,]+", val_txt)
                 if m_val:
