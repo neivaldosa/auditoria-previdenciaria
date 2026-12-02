@@ -311,40 +311,42 @@ def calcular_blocos_aposentadoria(
         "observacao_detalhada": obs_idade,
     })
 
-    # 4. Regra PCD (LC 142/2013 - Grau Leve como referência base, sem idade mínima)
-    if possui_pcd:
-        meta_pcd_leve = 33.0 if sexo_norm == "M" else 28.0
-        meta_pcd_mod = 29.0 if sexo_norm == "M" else 24.0
-        meta_pcd_grave = 25.0 if sexo_norm == "M" else 20.0
-        falta_pcd = max(0.0, meta_pcd_leve - anos_contrib)
-        falta_mod = max(0.0, meta_pcd_mod - anos_contrib)
-        falta_grave = max(0.0, meta_pcd_grave - anos_contrib)
-        rmi_pcd_val = max(piso_2026, min(teto_2026, media_80_maiores)) if media_80_maiores > 0 else 0.0
-        pend_pcd = []
-        if falta_pcd > 0:
-            pend_pcd.append(
-                f"Faltam {falta_pcd:.1f} anos para Grau Leve ({int(meta_pcd_leve)}a) — ou menos se Grau Moderado/Grave (ver aba PCD)"
-            )
-        pend_pcd.append("Apresentar laudo médico e avaliação biopsicossocial (LC 142/2013)")
-        obs_pcd = (
-            f"Não exige idade mínima (aplica fator previdenciário apenas se benéfico). "
-            f"Faltam ~{falta_pcd:.1f} anos para Grau Leve ({int(meta_pcd_leve)}a), ~{falta_mod:.1f} anos para Grau Moderado ({int(meta_pcd_mod)}a) "
-            f"ou ~{falta_grave:.1f} anos para Grau Grave ({int(meta_pcd_grave)}a) — requer laudo médico e avaliação biopsicossocial."
+    # 4. Regra PCD (LC 142/2013 - Sempre exibida como comparativo de referência e para nivelar com TEMPO LÍQUIDO)
+    meta_pcd_leve = 33.0 if sexo_norm == "M" else 28.0
+    meta_pcd_mod = 29.0 if sexo_norm == "M" else 24.0
+    meta_pcd_grave = 25.0 if sexo_norm == "M" else 20.0
+    falta_pcd = max(0.0, meta_pcd_leve - anos_contrib)
+    falta_mod = max(0.0, meta_pcd_mod - anos_contrib)
+    falta_grave = max(0.0, meta_pcd_grave - anos_contrib)
+    rmi_pcd_val = max(piso_2026, min(teto_2026, media_80_maiores)) if media_80_maiores > 0 else 0.0
+    pend_pcd = []
+    if not possui_pcd:
+        pend_pcd.append("Simulação referencial (perfil PCD não marcado na barra lateral)")
+    if falta_pcd > 0:
+        pend_pcd.append(
+            f"Faltam {falta_pcd:.1f} anos para Grau Leve ({int(meta_pcd_leve)}a) — ou menos se Grau Moderado/Grave (ver aba PCD)"
         )
-        blocos.append({
-            "modalidade": "Aposentadoria PCD (LC 142/2013)",
-            "base_legal": "Art. 3º da Lei Complementar nº 142/2013 e art. 70-B do Decreto nº 3.048/1999",
-            "base_legal_curta": "Art. 3º da LC nº 142/2013",
-            "tempo_estimado": (
-                "Direito já atingido (Grau Leve)"
-                if falta_pcd == 0
-                else f"~{falta_pcd:.1f} anos ({hoje.year + int(round(falta_pcd))})"
-            ),
-            "estimativa_valor": f"R$ {rmi_pcd_val:,.2f} (100% da média 80% maiores)" if rmi_pcd_val > 0 else "Sem base salarial no CNIS",
-            "estimativa_valor_brl": f"{_fmt_brl(rmi_pcd_val)} (100% 80% maiores)" if rmi_pcd_val > 0 else "Sem base salarial no CNIS",
-            "pendencias_vermelho": pend_pcd,
-            "observacao_detalhada": obs_pcd,
-        })
+    pend_pcd.append("Requer laudo médico e avaliação biopsicossocial do INSS (LC 142/2013)")
+    prefixo_status_pcd = "" if possui_pcd else "[Simulação referencial] "
+    obs_pcd = (
+        f"{prefixo_status_pcd}Não exige idade mínima (aplica fator previdenciário apenas se benéfico). "
+        f"Faltam ~{falta_pcd:.1f} anos para Grau Leve ({int(meta_pcd_leve)}a), ~{falta_mod:.1f} anos para Grau Moderado ({int(meta_pcd_mod)}a) "
+        f"ou ~{falta_grave:.1f} anos para Grau Grave ({int(meta_pcd_grave)}a) — requer laudo médico e avaliação biopsicossocial."
+    )
+    blocos.append({
+        "modalidade": "Aposentadoria PCD (LC 142/2013)",
+        "base_legal": "Art. 3º da Lei Complementar nº 142/2013 e art. 70-B do Decreto nº 3.048/1999",
+        "base_legal_curta": "Art. 3º da LC nº 142/2013",
+        "tempo_estimado": (
+            "Direito já atingido (Grau Leve)"
+            if falta_pcd == 0
+            else f"~{falta_pcd:.1f} anos ({hoje.year + int(round(falta_pcd))})"
+        ),
+        "estimativa_valor": f"R$ {rmi_pcd_val:,.2f} (100% da média 80% maiores)" if rmi_pcd_val > 0 else "Sem base salarial no CNIS",
+        "estimativa_valor_brl": f"{_fmt_brl(rmi_pcd_val)} (100% 80% maiores)" if rmi_pcd_val > 0 else "Sem base salarial no CNIS",
+        "pendencias_vermelho": pend_pcd,
+        "observacao_detalhada": obs_pcd,
+    })
 
     # 5. Conversão Especial / PPP (quando aplicável)
     if ambiente_operacional and total_dias_bonus_especial > 0:
@@ -725,6 +727,8 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
 
     if possui_pcd:
         texto_parecer += f"- Regra PCD (LC 142/2013): Direito à redução de tempo (25, 29 ou 33 anos H / 20, 24 ou 28 anos M) sem idade mínima e com média dos 80% maiores salários (100%), elevando a estimativa de R$ {rmi_regra_comum_hoje:,.2f} para R$ {rmi_regra_pcd_100:,.2f} (+ R$ {max(0, rmi_regra_pcd_100 - rmi_regra_comum_hoje):,.2f}/mês).\n"
+    else:
+        texto_parecer += f"- Regra PCD (LC 142/2013 — Referência): Caso venha a comprovar impedimento de longo prazo com avaliação biopsicossocial, a estimativa de benefício seria R$ {rmi_regra_pcd_100:,.2f} (100% da média dos 80% maiores salários), sem exigência de idade mínima.\n"
 
     df_parecer_placeholder = pd.DataFrame([{"Parecer_Tecnico_Completo": texto_parecer}])
 
@@ -740,6 +744,7 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
 
         fill_header = PatternFill(start_color="0F293A", end_color="0F293A", fill_type="solid")
         fill_subhdr = PatternFill(start_color="1E3A5F", end_color="1E3A5F", fill_type="solid")
+        fill_destaque_ouro = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
         font_header = Font(name="Calibri", size=11, bold=True, color="F3D06B")
         font_subhdr = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
         fill_zebra = PatternFill(start_color="FFFDF5", end_color="FFFDF5", fill_type="solid")
@@ -757,26 +762,30 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
         font_nota = Font(name="Calibri", size=8.5, color="64748B")
 
         borda_fina = Side(border_style="thin", color="CBD5E1")
+        borda_ouro = Side(border_style="medium", color="C59B27")
         borda_grade = Border(left=borda_fina, right=borda_fina, top=borda_fina, bottom=borda_fina)
+        borda_destaque = Border(left=borda_fina, right=borda_fina, top=borda_ouro, bottom=borda_ouro)
 
         for nome_aba, df_atual in abas_dados:
             if nome_aba == "2. ⏱️ TEMPO LÍQUIDO":
-                # Escreve apenas os 5 indicadores principais em B2:C7 (que virarão B5:C10 após insert_rows(1,3))
+                # Escreve os 5 indicadores principais em B2:C7 (que virarão B5:C10 após insert_rows(1,3))
                 df_resumo.to_excel(writer, index=False, sheet_name=nome_aba, startrow=1, startcol=1)
                 ws = writer.sheets[nome_aba]
                 ws.views.sheetView[0].showGridLines = False
-                ws.column_dimensions["A"].width = 12
-                ws.column_dimensions["B"].width = 48
-                ws.column_dimensions["C"].width = 38
-                ws.column_dimensions["D"].width = 4
-                ws.column_dimensions["E"].width = 34
-                ws.column_dimensions["F"].width = 28
-                ws.column_dimensions["G"].width = 22
-                ws.column_dimensions["H"].width = 36
-                ws.column_dimensions["I"].width = 115
 
-                ws.row_dimensions[1].height = 15
-                ws.row_dimensions[2].height = 24
+                # Larguras otimizadas para caber na tela sem cortar a última coluna
+                ws.column_dimensions["A"].width = 12
+                ws.column_dimensions["B"].width = 40
+                ws.column_dimensions["C"].width = 46
+                ws.column_dimensions["D"].width = 3
+                ws.column_dimensions["E"].width = 32
+                ws.column_dimensions["F"].width = 30
+                ws.column_dimensions["G"].width = 22
+                ws.column_dimensions["H"].width = 28
+                ws.column_dimensions["I"].width = 72
+
+                ws.row_dimensions[1].height = 12
+                ws.row_dimensions[2].height = 26
                 for col_idx in (2, 3):
                     ch = ws.cell(row=2, column=col_idx)
                     ch.fill = fill_header
@@ -785,14 +794,15 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
                     ch.border = borda_grade
 
                 for r_idx in range(3, 8):
-                    ws.row_dimensions[r_idx].height = 44 if r_idx < 7 else 48
-                    fill_r = fill_zebra if r_idx % 2 == 1 else fill_branco
+                    is_total_liquido = (r_idx == 7)
+                    fill_r = fill_destaque_ouro if is_total_liquido else (fill_zebra if r_idx % 2 == 1 else fill_branco)
+                    borda_r = borda_destaque if is_total_liquido else borda_grade
                     for c_idx in (2, 3):
                         cel = ws.cell(row=r_idx, column=c_idx)
                         cel.fill = fill_r
-                        cel.font = font_label_azul if (r_idx == 7) else font_dados
-                        cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-                        cel.border = borda_grade
+                        cel.font = font_label_azul if is_total_liquido else font_dados
+                        cel.alignment = Alignment(horizontal="left" if c_idx == 2 else "center", vertical="center", wrap_text=True)
+                        cel.border = borda_r
 
                 # Painel lateral de Simulações por Modalidade em E2:I7 (virará E5:I10 após insert_rows(1,3))
                 ws.merge_cells("E2:I2")
@@ -805,32 +815,33 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
                     ws.cell(row=2, column=c_idx).border = borda_grade
 
                 headers_sim = [
-                    "",
+                    "Modalidade",
                     "Lei que dispõe sobre essa análise",
-                    "Projeção - ano para aposentadoria completa",
-                    "Valor estimado benefício (simulação usando parâmetros de hoje até o final do período obrigatório)",
+                    "Projeção (ano completo)",
+                    "Valor estimado do benefício",
                     "O que falta para se aposentar?",
                 ]
-                ws.row_dimensions[3].height = 45
+                ws.row_dimensions[3].height = 38
                 for offset, h_txt in enumerate(headers_sim):
                     c_idx = 5 + offset
-                    cel = ws.cell(row=3, column=c_idx, value=h_txt if h_txt else None)
-                    cel.fill = fill_header if h_txt else fill_zebra
-                    cel.font = font_header if h_txt else font_dados
+                    cel = ws.cell(row=3, column=c_idx, value=h_txt)
+                    cel.fill = fill_subhdr
+                    cel.font = font_subhdr
                     cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
                     cel.border = borda_grade
 
+                # Garante nivelamento exato das linhas 4..7 (com PCD sempre na linha 7 nivelada com TEMPO LÍQUIDO)
                 for idx_b, b in enumerate(blocos_apos):
                     r_sim = 4 + idx_b
-                    if ws.row_dimensions[r_sim].height is None or ws.row_dimensions[r_sim].height < 44:
-                        ws.row_dimensions[r_sim].height = 46
-                    fill_r = fill_branco if idx_b % 2 == 0 else fill_zebra
+                    is_pcd_row = ("PCD" in b["modalidade"])
+                    fill_r = fill_destaque_ouro if is_pcd_row else (fill_branco if idx_b % 2 == 0 else fill_zebra)
+                    borda_r = borda_destaque if is_pcd_row else borda_grade
 
                     c_mod = ws.cell(row=r_sim, column=5, value=b["modalidade"])
                     c_mod.fill = fill_header
                     c_mod.font = font_header
                     c_mod.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
-                    c_mod.border = borda_grade
+                    c_mod.border = borda_r
 
                     vals_sim = [
                         b["base_legal"],
@@ -841,9 +852,25 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
                     for offset, v_txt in enumerate(vals_sim):
                         c_cur = ws.cell(row=r_sim, column=6 + offset, value=v_txt)
                         c_cur.fill = fill_r
-                        c_cur.font = font_dados
-                        c_cur.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-                        c_cur.border = borda_grade
+                        c_cur.font = font_label_azul if (is_pcd_row and offset == 2) else font_dados
+                        c_cur.alignment = Alignment(
+                            horizontal="left" if offset in (0, 3) else "center",
+                            vertical="center",
+                            wrap_text=True,
+                        )
+                        c_cur.border = borda_r
+
+                    # Altura generosa calculada pelo tamanho do texto da coluna I (largura 72)
+                    obs_len = len(str(b["observacao_detalhada"]))
+                    linhas_est = max(2, (obs_len // 64) + 1)
+                    altura_linha = max(46, linhas_est * 16 + 10)
+                    atual_h = ws.row_dimensions[r_sim].height or 0
+                    if altura_linha > atual_h:
+                        ws.row_dimensions[r_sim].height = altura_linha
+
+                # Garante que a linha 3 (primeira linha de dados da esquerda + cabeçalho da direita) tenha folga
+                if (ws.row_dimensions[3].height or 0) < 42:
+                    ws.row_dimensions[3].height = 42
                 continue
 
             if nome_aba == "6. ✅ PARECER FINAL":
@@ -869,7 +896,6 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
                         ws.cell(row=row_num, column=cc).fill = fill_header
                         ws.cell(row=row_num, column=cc).border = borda_grade
 
-                # BLOCO 1: IDENTIFICAÇÃO DO SEGURADO E TEMPO LÍQUIDO APURADO (linhas 2..7 -> viram 5..10)
                 _banner_secao(2, "1. IDENTIFICAÇÃO DO SEGURADO E TEMPO LÍQUIDO APURADO")
 
                 qtd_vinc_total = len(vinculos)
@@ -939,7 +965,6 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
 
                 ws.row_dimensions[7].height = 10
 
-                # BLOCO 2: PENDÊNCIAS E PROVIDÊNCIAS PRIORITÁRIAS NO MEU INSS
                 _banner_secao(8, "2. PENDÊNCIAS E PROVIDÊNCIAS PRIORITÁRIAS NO MEU INSS")
 
                 r_hdr2 = 9
@@ -1039,7 +1064,6 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
                 ws.row_dimensions[r_cursor].height = 10
                 r_cursor += 1
 
-                # BLOCO 3: PROJEÇÃO COMPARATIVA POR MODALIDADE DE APOSENTADORIA
                 _banner_secao(r_cursor, "3. PROJEÇÃO COMPARATIVA POR MODALIDADE DE APOSENTADORIA")
                 r_cursor += 1
 
@@ -1092,7 +1116,6 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
                 ws.row_dimensions[r_cursor].height = 10
                 r_cursor += 1
 
-                # BLOCO 4: CONCLUSÃO TÉCNICA E DIRETRIZES ESTRATÉGICAS
                 _banner_secao(r_cursor, "4. CONCLUSÃO TÉCNICA E DIRETRIZES ESTRATÉGICAS")
                 r_cursor += 1
 
@@ -1112,7 +1135,7 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
                         (
                             f"Caso se enquadre na condição de Pessoa com Deficiência mediante perícia biopsicossocial do INSS, a regra aplica 100% da média dos 80% maiores salários ({_fmt_brl(rmi_regra_pcd_100)} contra {_fmt_brl(rmi_regra_comum_hoje)} na regra comum atual de {int(coef_reforma*100)}%), elevando o benefício em +{dif_pcd_brl}/mês e antecipando a data em até 9 a 10 anos."
                             if possui_pcd
-                            else "Modalidade PCD (LC 142/2013) não habilitada no perfil atual; caso possua impedimento de longo prazo, reavalie com laudo médico e avaliação biopsicossocial."
+                            else f"Simulação referencial: caso possua impedimento de longo prazo mediante avaliação biopsicossocial do INSS, a regra aplica 100% da média dos 80% maiores salários ({_fmt_brl(rmi_regra_pcd_100)} contra {_fmt_brl(rmi_regra_comum_hoje)} na regra comum), sem idade mínima."
                         ),
                     ),
                     (
