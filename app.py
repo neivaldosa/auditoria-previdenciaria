@@ -1026,18 +1026,28 @@ st.markdown("""
         padding: 0.55rem 0.9rem !important;
     }
     [data-testid="stFileUploader"] section {
-        background: linear-gradient(180deg, #FFFDF5 0%, #FFFFFF 100%);
-        border: 2px dashed #C59B27;
-        border-radius: 10px;
-        padding: 0.85rem 1.2rem;
+        background: linear-gradient(180deg, #FFFDF5 0%, #FFF8E1 100%);
+        border: 2.5px dashed #C59B27;
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        box-shadow: 0 4px 14px rgba(197, 155, 39, 0.16);
+        overflow: hidden;
     }
     [data-testid="stFileUploader"] button {
         background-color: #C59B27 !important;
         color: #0F293A !important;
-        border: none !important;
-        font-weight: 700 !important;
-        padding: 0.45rem 1.15rem !important;
-        border-radius: 6px !important;
+        border: 1.5px solid #0F293A !important;
+        font-weight: 800 !important;
+        padding: 0.55rem 1.3rem !important;
+        border-radius: 8px !important;
+        box-shadow: 0 3px 8px rgba(15, 41, 58, 0.18);
+    }
+    [data-testid="stFileUploader"] small {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+        display: block;
     }
     .pricing-grid {
         display: grid;
@@ -1373,8 +1383,8 @@ st.markdown("""
     /* Botões flutuantes diretos (sem menu hover que trava no toque) */
     .floating-container {
         position: fixed;
-        bottom: 16px;
-        right: 16px;
+        bottom: 72px;
+        right: 18px;
         display: flex;
         flex-direction: column;
         align-items: flex-end;
@@ -1548,8 +1558,8 @@ st.markdown("""
             padding: 0.45rem 0.65rem !important;
         }
         .floating-container {
-            bottom: 12px !important;
-            right: 10px !important;
+            bottom: 68px !important;
+            right: 12px !important;
             gap: 6px !important;
         }
         .float-btn {
@@ -2270,7 +2280,7 @@ whats_suporte = f"https://wa.me/{WHATSAPP_NUMERO}?{params_sup}"
 st.markdown(f"""
 <div class="floating-container">
     <a href="?abrir_ia=1" target="_self" class="float-btn float-gemini">
-        <span>✦ Dúvidas INSS</span>
+        <span>✦ Dúvidas INSS • Gemini</span>
     </a>
     <a href="{whats_suporte}" target="_blank" rel="noopener noreferrer" class="float-btn float-support">
         <span>💬 WhatsApp Suporte</span>
