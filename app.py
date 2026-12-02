@@ -16,6 +16,7 @@ from openpyxl.drawing.image import Image as XLImage
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from extrator_cnis import extrair_cnis_v5
 from gerador_pdf import criar_pdf_executivo
+from supabase import create_client, Client
 from auth_supabase import (
     renderizar_painel_acesso,
     gerar_link_checkout_personalizado,
@@ -24,6 +25,7 @@ from auth_supabase import (
     verificar_codigo_otp_recuperacao,
     atualizar_nova_senha,
     get_supabase,
+    _obter_credenciais_supabase,
 )
 
 
@@ -729,12 +731,76 @@ def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fall
     except Exception as e:
         st.toast(f"Falha preferência {plano_id}: {e}")
         return link_fallback
+        
+def _get_supabase_admin() -> Client:
+    url = ""
+    try:
+        url, _ = _obter_credenciais_supabase()
+    except Exception:
+        url = ""
+
+    if not url:
+        url = "https://lcvwzgbyztzxrambotaw.supabase.co"
+
+    service_key = ""
+    try:
+        if "supabase" in st.secrets:
+            sec_sb = st.secrets["supabase"]
+            for chave_sb in ("service_key_role", "service_role_key"):
+                if chave_sb in sec_sb and str(sec_sb[chave_sb]).strip():
+                    service_key = str(sec_sb[chave_sb]).strip()
+                    break
+        if not service_key:
+            for chave_raiz in ("SERVICE_ROLE_KEY", "SUPABASE_SERVICE_ROLE_KEY", "SERVICE_KEY_ROLE"):
+                if chave_raiz in st.secrets and str(st.secrets[chave_raiz]).strip():
+                    service_key = str(st.secrets[chave_raiz]).strip()
+                    break
+    except Exception:
+        service_key = ""
+
+    if service_key:
+        return create_client(url, service_key)
+    return get_supabase()
 
 def _tentar_resgatar_cupom_unico_supabase(codigo: str, email_usuario: str | None) -> tuple[bool, str]:
     if not email_usuario:
         return False, "Crie sua conta gratuita ou faça login antes de ativar um cupom."
     try:
-        client = get_supabase()
+        client = _get_supabase_admin()
+        resp = client.rpc(
+            "resgatar_cupom_dossie",
+            {
+                "p_codigo": codigo.strip().upper(),
+                "p_usuario": email_usuario.strip().lower(),
+            },
+        ).execute()
+        resultado = resp.data[0] if resp.data else None
+        if resultado and resultado.get("ok"):
+            return True, resultado.get("mensagem", "Cupom resgatado com sucesso!")
+        return False, (resultado.get("mensagem") if resultado else "Cupom inválido, já utilizado ou expirado.")
+    except Exception as e:
+        return False, f"Erro ao validar cupom: {e}"
+
+<Steps>
+  <Step subtitle="Topo do app.py" title="Atualize os imports de supabase e auth_supabase">
+    Adicione `from supabase import create_client, Client` e inclua `_obter_credenciais_supabase` no import de `auth_supabase` no topo do `app.py`[cite: 3, 4].
+    *Verification:* O `app.py` carrega sem `ImportError` ou `NameError` para `create_client`, `Client` e `_obter_credenciais_supabase`.
+  </Step>
+  <Step subtitle="Antes de _tentar_resgatar_cupom_unico_supabase" title="Cole _get_supabase_admin() e ajuste _tentar_resgatar_cupom_unico_supabase">
+    Cole `def _get_supabase_admin()` logo antes de `def _tentar_resgatar_cupom_unico_supabase` e deixe `client = _get_supabase_admin()` dentro desta última[cite: 5].
+    *Verification:* O arquivo salva sem erro de indentação ou sintaxe Python.
+  </Step>
+  <Step subtitle="Tela do site" title="Teste o CUPOM-JUCI com uma conta logada">
+    Com a conta nova conectada, digite `CUPOM-JUCI` em **Possui Cupom ou Código VIP?** e clique em **Ativar Código**[cite: 5, 6].
+    *Verification:* O erro `42501` deixa de aparecer e o cupom libera o dossiê na conta[cite: 6].
+  </Step>
+</Steps>
+
+def _tentar_resgatar_cupom_unico_supabase(codigo: str, email_usuario: str | None) -> tuple[bool, str]:
+    if not email_usuario:
+        return False, "Crie sua conta gratuita ou faça login antes de ativar um cupom."
+    try:
+        client = _get_supabase_admin()
         resp = client.rpc(
             "resgatar_cupom_dossie",
             {
