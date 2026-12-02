@@ -728,7 +728,8 @@ def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fall
     except Exception as e:
         st.toast(f"Falha preferência {plano_id}: {e}")
         return link_fallback
-        
+
+
 def _get_supabase_admin() -> Client:
     url = ""
     try:
@@ -759,24 +760,6 @@ def _get_supabase_admin() -> Client:
         return create_client(url, service_key)
     return get_supabase()
 
-def _tentar_resgatar_cupom_unico_supabase(codigo: str, email_usuario: str | None) -> tuple[bool, str]:
-    if not email_usuario:
-        return False, "Crie sua conta gratuita ou faça login antes de ativar um cupom."
-    try:
-        client = _get_supabase_admin()
-        resp = client.rpc(
-            "resgatar_cupom_dossie",
-            {
-                "p_codigo": codigo.strip().upper(),
-                "p_usuario": email_usuario.strip().lower(),
-            },
-        ).execute()
-        resultado = resp.data[0] if resp.data else None
-        if resultado and resultado.get("ok"):
-            return True, resultado.get("mensagem", "Cupom resgatado com sucesso!")
-        return False, (resultado.get("mensagem") if resultado else "Cupom inválido, já utilizado ou expirado.")
-    except Exception as e:
-        return False, f"Erro ao validar cupom: {e}"
 
 def _tentar_resgatar_cupom_unico_supabase(codigo: str, email_usuario: str | None) -> tuple[bool, str]:
     if not email_usuario:
@@ -796,6 +779,7 @@ def _tentar_resgatar_cupom_unico_supabase(codigo: str, email_usuario: str | None
         return False, (resultado.get("mensagem") if resultado else "Cupom inválido, já utilizado ou expirado.")
     except Exception as e:
         return False, f"Erro ao validar cupom: {e}"
+
 
 _secrets_acesso = st.secrets.get("codigos_acesso", {})
 CODIGOS_DOSSIE_AVULSO = {c.strip().upper() for c in _secrets_acesso.get("dossie_avulso", [])}
@@ -1799,7 +1783,6 @@ _img_hero_html = (
     if _logo_b64 else ""
 )
 
-# 1. HERO DIDÁTICO + EXPLICAÇÃO EM 3 PASSOS LOGO NA ABERTURA
 st.markdown(f"""
 <div id="topo-pagina" class="hero-box">
     {_img_hero_html}
@@ -1825,7 +1808,6 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# 2. SIDEBAR COMPLETO PARA DESKTOP
 with st.sidebar:
     _img_side_html = (
         f'<img src="data:image/png;base64,{_logo_b64}" style="width:54px; height:54px; border-radius:10px; border:1.5px solid #C59B27; flex-shrink:0;" />'
@@ -1914,7 +1896,6 @@ if modo_pago:
     else:
         st.info("✅ **Dossiê Completo Liberado:** envie o PDF do CNIS abaixo e clique em **'🚀 Executar Auditoria e Gerar Dossiê Completo'** para destravar os serviços e baixar o **PDF + Excel**.")
 
-# 3. BLOCO PRINCIPAL DE UPLOAD LOGO NO TOPO
 st.markdown(
     '<div class="lgpd-upload-header">'
     '<span class="lgpd-upload-title">📤 1º Passo: Envie o PDF do seu CNIS (Diagnóstico Grátis)</span>'
@@ -2053,22 +2034,21 @@ if arquivo_pdf is not None:
             if st.session_state.get("plano_ativo") == "BRINDE":
                 st.session_state["plano_ativo"] = "GRATUITO"
 
+            st.session_state["pdf_dossie_bytes"] = bytes_pdf
+            st.session_state["excel_dossie_bytes"] = bytes_excel
             st.session_state["resultado_auditoria"] = {
                 "parecer_texto": parecer_texto,
                 "abas": abas,
                 "bytes_pdf": bytes_pdf,
                 "bytes_excel": bytes_excel,
             }
-else:
-    st.session_state.pop("resultado_auditoria", None)
 
-# 4. RESULTADO DA AUDITORIA (QUANDO O PDF FOI ENVIADO)
 if "resultado_auditoria" in st.session_state:
     res = st.session_state["resultado_auditoria"]
     parecer_texto = res["parecer_texto"]
     abas = res["abas"]
-    bytes_pdf = res["bytes_pdf"]
-    bytes_excel = res["bytes_excel"]
+    bytes_pdf = st.session_state.get("pdf_dossie_bytes") or res["bytes_pdf"]
+    bytes_excel = st.session_state.get("excel_dossie_bytes") or res["bytes_excel"]
     df_vinculos = abas["1. 📋 CNIS EXTRAÍDO"]
     df_res = abas["2. ⏱️ TEMPO LÍQUIDO"]
     df_fin = abas["5. 💰 VALOR ESTIMADO (RMI)"]
@@ -2308,6 +2288,7 @@ if "resultado_auditoria" in st.session_state:
                 data=bytes_pdf,
                 file_name="Relatorio_Executivo_Previdenciario.pdf",
                 mime="application/pdf",
+                key="dl_pdf_dossie",
                 use_container_width=True
             )
         with col_dl2:
@@ -2316,6 +2297,7 @@ if "resultado_auditoria" in st.session_state:
                 data=bytes_excel,
                 file_name="Dossie_Auditoria_INSS.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key="dl_excel_dossie",
                 use_container_width=True
             )
             st.caption("💡 Dica: Ao abrir a planilha no Excel, clique nas **abas coloridas** na parte inferior da tela para ver cada módulo.")
@@ -2334,7 +2316,6 @@ if "resultado_auditoria" in st.session_state:
                 use_container_width=True,
             )
 
-# 5. PLANOS E VALORES
 if email_logado:
     cta_avulso_html = f'<a href="{link_avulso_atual}" target="_blank" class="plan-cta cta-outline">⚡ Liberar Dossiê (Pix ou Cartão)</a>'
     cta_passes_html = f'<a href="{link_7d_atual}" target="_blank" class="plan-cta cta-gold">⚡ Passe 7 Dias — R$ 39,90 (Pix/Cartão)</a><a href="{link_30d_atual}" target="_blank" class="plan-cta cta-gold-outline">👑 Passe 30 Dias — R$ 69,90 (Pix/Cartão)</a>'
@@ -2395,7 +2376,6 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# 6. DETALHES TÉCNICOS E DIFERENCIAL
 with st.expander("📋 O que está incluso nos 6 Módulos do Dossiê e por que não usar ChatGPT?", expanded=False):
     st.markdown("""
     <div style="background:#FFFDF5; border:1px solid #C59B27; border-left:4px solid #0F293A; border-radius:8px; padding:0.7rem 0.9rem; margin-bottom:0.75rem; font-size:0.84rem; color:#0F293A; line-height:1.45;">
@@ -2430,7 +2410,6 @@ with st.expander("📋 O que está incluso nos 6 Módulos do Dossiê e por que n
     </div>
     """, unsafe_allow_html=True)
 
-# 7. PERGUNTAS FREQUENTES
 with st.expander("❓ Perguntas Frequentes (Dúvidas sobre CNIS, PCD, LGPD e Planos)", expanded=False):
     st.markdown("""
     **Por que auditar o CNIS antes de pedir a aposentadoria?**
