@@ -612,7 +612,6 @@ if st.session_state.get("modo_redefinir_senha"):
         st.rerun()
     st.stop()
 
-
 def _renderizar_bloco_esqueci_senha(sufixo_key: str):
     url_base = globals().get("URL_APP", "https://inteligenciaprevidenciaria.com.br")
     with st.expander("Esqueci minha senha", expanded=False):
@@ -660,7 +659,6 @@ PLANOS = {
         "valor": 69.90,
     },
 }
-
 
 @st.cache_data(ttl=1800, show_spinner=False)
 def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
@@ -721,7 +719,6 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
     except urllib.error.HTTPError as e:
         detalhe = e.read().decode("utf-8", errors="ignore")
         raise RuntimeError(f"HTTP {e.code}: {detalhe}")
-
 
 def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fallback: str) -> str:
     if not email_usuario:
@@ -785,7 +782,8 @@ def _tentar_resgatar_cupom_unico_supabase(codigo: str, email_usuario: str | None
   <Step subtitle="Topo do app.py" title="Atualize os imports de supabase e auth_supabase">
     Adicione `from supabase import create_client, Client` e inclua `_obter_credenciais_supabase` no import de `auth_supabase` no topo do `app.py`[cite: 3, 4].
     *Verification:* O `app.py` carrega sem `ImportError` ou `NameError` para `create_client`, `Client` e `_obter_credenciais_supabase`.
-  </Step>
+  
+</Step>
   <Step subtitle="Antes de _tentar_resgatar_cupom_unico_supabase" title="Cole _get_supabase_admin() e ajuste _tentar_resgatar_cupom_unico_supabase">
     Cole `def _get_supabase_admin()` logo antes de `def _tentar_resgatar_cupom_unico_supabase` e deixe `client = _get_supabase_admin()` dentro desta última[cite: 5].
     *Verification:* O arquivo salva sem erro de indentação ou sintaxe Python.
