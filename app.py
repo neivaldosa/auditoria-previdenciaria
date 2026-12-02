@@ -730,6 +730,24 @@ def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fall
         st.toast(f"Falha preferência {plano_id}: {e}")
         return link_fallback
 
+def _tentar_resgatar_cupom_unico_supabase(codigo: str, email_usuario: str | None) -> tuple[bool, str]:
+    if not email_usuario:
+        return False, "Crie sua conta gratuita ou faça login antes de ativar um cupom."
+    try:
+        client = get_supabase()
+        resp = client.rpc(
+            "resgatar_cupom_dossie",
+            {
+                "p_codigo": codigo.strip().upper(),
+                "p_usuario": email_usuario.strip().lower(),
+            },
+        ).execute()
+        resultado = resp.data[0] if resp.data else None
+        if resultado and resultado.get("ok"):
+            return True, resultado.get("mensagem", "Cupom resgatado com sucesso!")
+        return False, (resultado.get("mensagem") if resultado else "Cupom inválido, já utilizado ou expirado.")
+    except Exception as e:
+        return False, f"Erro ao validar cupom: {e}"
 
 _secrets_acesso = st.secrets.get("codigos_acesso", {})
 CODIGOS_DOSSIE_AVULSO = {c.strip().upper() for c in _secrets_acesso.get("dossie_avulso", [])}
@@ -1811,7 +1829,16 @@ with st.sidebar:
                 st.session_state["desconto_50"] = True
                 st.success("🎉 Cupom de 50% OFF aplicado!")
             else:
-                st.error("Código ou cupom inválido.")
+                ok_cupom, msg_cupom = _tentar_resgatar_cupom_unico_supabase(
+                    codigo_digitado,
+                    acesso_supabase.get("email"),
+                )
+                if ok_cupom:
+                    st.session_state["plano_ativo"] = "BRINDE"
+                    st.success(f"🎁 {msg_cupom}")
+                    st.rerun()
+                else:
+                    st.error(msg_cupom)
 
     st.markdown(
         '<div class="security-badge">'
@@ -1915,7 +1942,16 @@ with st.container(key="menu_celular"):
                 st.success("🎉 Cupom de 50% OFF aplicado!")
                 st.rerun()
             else:
-                st.error("Código ou cupom inválido.")
+                ok_cupom_mob, msg_cupom_mob = _tentar_resgatar_cupom_unico_supabase(
+                    cod_mob,
+                    email_logado,
+                )
+                if ok_cupom_mob:
+                    st.session_state["plano_ativo"] = "BRINDE"
+                    st.success(f"🎁 {msg_cupom_mob}")
+                    st.rerun()
+                else:
+                    st.error(msg_cupom_mob)
 
 preco_avulso_txt = "R$ 9,95 (50% OFF)" if st.session_state["desconto_50"] else "R$ 19,90"
 
@@ -1961,6 +1997,9 @@ if arquivo_pdf is not None:
 
             if modo_pago and acesso_supabase.get("tipo_acesso") == "AVULSO":
                 registrar_uso_credito_avulso(acesso_supabase)
+
+            if st.session_state.get("plano_ativo") == "BRINDE":
+                st.session_state["plano_ativo"] = "GRATUITO"
 
             st.session_state["resultado_auditoria"] = {
                 "parecer_texto": parecer_texto,
