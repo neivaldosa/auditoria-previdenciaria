@@ -1112,6 +1112,7 @@ st.markdown("""
         margin: 0 0 0.25rem 0;
         letter-spacing: -0.4px;
         line-height: 1.25;
+        text-transform: none;
         overflow-wrap: break-word;
         word-break: normal;
     }
@@ -1523,7 +1524,6 @@ st.markdown("""
         border-radius: 20px;
     }
 
-    /* Botões flutuantes diretos (sem menu hover que trava no toque) */
     .floating-container {
         position: fixed;
         bottom: 72px;
@@ -1739,7 +1739,7 @@ st.markdown(f"""
     {_img_hero_html}
     <div>
         <div class="hero-badge">Auditoria Previdenciária Automatizada</div>
-        <h1 class="hero-title">Descubra Quando Você Se Aposenta, Quanto Vai Receber e Se Há Erros no Seu INSS</h1>
+        <h1 class="hero-title">Descubra quando você se aposenta, quanto vai receber e se há erros no seu INSS</h1>
         <p class="hero-subtitle">Envie o extrato do Meu INSS (<strong>CNIS</strong>) e receba em segundos uma auditoria completa do seu tempo de contribuição, falhas ocultas do INSS e simulação de valor — antes de protocolar seu pedido.</p>
     </div>
 </div>
@@ -1759,7 +1759,7 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# 2. SIDEBAR COMPLETO PARA DESKTOP (PRESERVADO INTACTO)
+# 2. SIDEBAR COMPLETO PARA DESKTOP
 with st.sidebar:
     _img_side_html = (
         f'<img src="data:image/png;base64,{_logo_b64}" style="width:54px; height:54px; border-radius:10px; border:1.5px solid #C59B27; flex-shrink:0;" />'
@@ -1839,7 +1839,7 @@ if modo_pago:
     else:
         st.info("✅ **Dossiê Completo Liberado:** envie o PDF do CNIS abaixo e clique em **'🚀 Executar Auditoria e Gerar Dossiê Completo'** para destravar os serviços e baixar o **PDF + Excel**.")
 
-# 3. BLOCO PRINCIPAL DE UPLOAD LOGO NO TOPO (CONVERSÃO IMEDIATA NO MOBILE)
+# 3. BLOCO PRINCIPAL DE UPLOAD LOGO NO TOPO
 st.markdown(
     '<div class="lgpd-upload-header">'
     '<span class="lgpd-upload-title">📤 1º Passo: Envie o PDF do seu CNIS (Diagnóstico Grátis)</span>'
@@ -1856,7 +1856,6 @@ with st.expander("📌 Não tem o PDF do CNIS agora? Veja como baixar no Meu INS
     3. **Baixe Completo:** Role até o fim, toque em **"Baixar Documento"** e escolha **"Vínculos, Contribuições e Remunerações"**.
     """)
 
-# Painel compacto de Conta / Perfil no Mobile (abre automaticamente se o usuário clicar para criar conta)
 with st.container(key="menu_celular"):
     label_menu_mob = (
         f"👤 Conta conectada ({email_logado}) · Ajustar Perfil"
@@ -2244,7 +2243,7 @@ if "resultado_auditoria" in st.session_state:
                 use_container_width=True,
             )
 
-# 5. PLANOS E VALORES (SEM POP-UPS :HOVER TRAVANDO O TOQUE NO CELULAR)
+# 5. PLANOS E VALORES
 if email_logado:
     cta_avulso_html = f'<a href="{link_avulso_atual}" target="_blank" class="plan-cta cta-outline">⚡ Liberar Dossiê (Pix ou Cartão)</a>'
     cta_passes_html = f'<a href="{link_7d_atual}" target="_blank" class="plan-cta cta-gold">⚡ Passe 7 Dias — R$ 39,90 (Pix/Cartão)</a><a href="{link_30d_atual}" target="_blank" class="plan-cta cta-gold-outline">👑 Passe 30 Dias — R$ 69,90 (Pix/Cartão)</a>'
@@ -2292,7 +2291,7 @@ st.markdown(f"""
             <ul class="plan-list" style="color:#E2E8F0;">
                 <li>✅ <strong>Simulações e PDFs/Excel ilimitados</strong></li>
                 <li>✅ Teste cenários (PCD, Especial, futuro)</li>
-                <li>✅ Analise também familiares ou clientes</li>
+                <li>✅ Inclua CNIS de familiares ou clientes no mesmo passe</li>
             </ul>
         </div>
         <div>
@@ -2305,7 +2304,7 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# 6. DETALHES TÉCNICOS E DIFERENCIAL EM EXPANDER NO CELULAR (MANTÉM PÁGINA ENXUTA)
+# 6. DETALHES TÉCNICOS E DIFERENCIAL
 with st.expander("📋 O que está incluso nos 6 Módulos do Dossiê e por que não usar ChatGPT?", expanded=False):
     st.markdown("""
     <div style="background:#FFFDF5; border:1px solid #C59B27; border-left:4px solid #0F293A; border-radius:8px; padding:0.7rem 0.9rem; margin-bottom:0.75rem; font-size:0.84rem; color:#0F293A; line-height:1.45;">
@@ -2340,7 +2339,7 @@ with st.expander("📋 O que está incluso nos 6 Módulos do Dossiê e por que n
     </div>
     """, unsafe_allow_html=True)
 
-# 7. PERGUNTAS FREQUENTES (FECHADAS POR PADRÃO PARA NÃO POLUIR O CELULAR)
+# 7. PERGUNTAS FREQUENTES
 with st.expander("❓ Perguntas Frequentes (Dúvidas sobre CNIS, PCD, LGPD e Planos)", expanded=False):
     st.markdown("""
     **Por que auditar o CNIS antes de pedir a aposentadoria?**
