@@ -19,10 +19,14 @@ FATOR_ATUALIZACAO_APROX = {
     1994: 7.45, 1995: 6.10, 1996: 5.25, 1997: 4.90, 1998: 4.70, 1999: 4.45,
     2000: 4.15, 2001: 3.85, 2002: 3.50, 2003: 3.05, 2004: 2.85, 2005: 2.68,
     2006: 2.58, 2007: 2.48, 2008: 2.34, 2009: 2.22, 2010: 2.10, 2011: 1.97,
-    2012: 1.86, 2013: 1.76, 2014: 1.66, 2015: 1.52, 1994 and False: 1.0,
+    2012: 1.86, 2013: 1.76, 2014: 1.66, 2015: 1.52,
     2016: 1.38, 2017: 1.33, 2018: 1.29, 2019: 1.24, 2020: 1.18, 2021: 1.09,
     2022: 1.01, 2023: 1.00, 2024: 1.00, 2025: 1.00, 2026: 1.00
 }
+
+
+def _fmt_brl(valor: float) -> str:
+    return f"R$ {valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def calcular_tempo_liquido(vinculos):
@@ -62,6 +66,14 @@ def formatar_ymd(dias_totais):
     meses = int(resto_ano // 30.4375)
     dias = int(round(resto_ano % 30.4375))
     return f"{anos} anos, {meses} meses e {dias} dias"
+
+
+def formatar_ymd_curto(dias_totais):
+    anos = int(dias_totais // 365.25)
+    resto_ano = dias_totais % 365.25
+    meses = int(resto_ano // 30.4375)
+    dias = int(round(resto_ano % 30.4375))
+    return f"{anos}a {meses}m {dias}d"
 
 
 def _tabela_pontos_homem(ano: int) -> int:
@@ -134,13 +146,14 @@ def calcular_blocos_aposentadoria(
         )
 
     anos_para_pontos = None
-    meta_atingida = _tabela_pontos_homem(ano_atual) if sexo == "M" else _tabela_pontos_mulher(ano_atual)
+    meta_atingida = _tabela_pontos_homem(ano_atual) if sexo_norm == "M" else _tabela_pontos_mulher(ano_atual)
+    pontos_atuais = (idade_anos + anos_contrib) if idade_anos is not None else 0.0
     if idade_anos is not None:
         for passo in range(0, 46):
             ano_proj = ano_atual + passo
             id_proj = idade_anos + passo
             tc_proj = anos_contrib + passo
-            meta_pts = _tabela_pontos_homem(ano_proj) if sexo == "M" else _tabela_pontos_mulher(ano_proj)
+            meta_pts = _tabela_pontos_homem(ano_proj) if sexo_norm == "M" else _tabela_pontos_mulher(ano_proj)
             if tc_proj >= base_tempo_exigido and (id_proj + tc_proj) >= meta_pts:
                 anos_para_pontos = float(passo)
                 meta_atingida = meta_pts
@@ -154,8 +167,17 @@ def calcular_blocos_aposentadoria(
             )
 
     coef_p, rmi_p = _rmi_com_anos(anos_contrib + (anos_para_pontos or 0.0), usar_80=False)
+    obs_pontos = (
+        f"Exige no mínimo {int(base_tempo_exigido)} anos de contribuição e {meta_atingida} pontos (idade + tempo). "
+        f"Hoje soma {pontos_atuais:.2f} pontos; faltam {max(0.0, base_tempo_exigido - anos_contrib):.1f} anos de contribuição "
+        f"e ~{(anos_para_pontos or 0.0):.1f} anos contínuos para alcançar os {meta_atingida} pontos."
+        if idade_anos is not None
+        else "Data de nascimento não localizada no CNIS para cálculo exato dos pontos."
+    )
     blocos.append({
         "modalidade": "Regra dos Pontos (Transição)",
+        "base_legal": "Art. 15 da Emenda Constitucional nº 103/2019 (Reforma da Previdência)",
+        "base_legal_curta": "Art. 15 da EC nº 103/2019",
         "tempo_estimado": (
             "Direito já atingido"
             if anos_para_pontos == 0
@@ -166,7 +188,9 @@ def calcular_blocos_aposentadoria(
             )
         ),
         "estimativa_valor": f"R$ {rmi_p:,.2f} (Coef. {int(round(coef_p * 100))}%)" if rmi_p > 0 else "Sem base salarial no CNIS",
+        "estimativa_valor_brl": f"{_fmt_brl(rmi_p)} (Coef. {int(round(coef_p * 100))}%)" if rmi_p > 0 else "Sem base salarial no CNIS",
         "pendencias_vermelho": pend_pontos if pend_pontos else ["Requisitos cumpridos"],
+        "observacao_detalhada": obs_pontos,
     })
 
     # 2. Idade Mínima Progressiva (Transição)
@@ -177,7 +201,7 @@ def calcular_blocos_aposentadoria(
         )
 
     anos_para_prog = None
-    meta_idade_str = "65a0m" if sexo == "M" else "60a0m"
+    meta_idade_str = "65a0m" if sexo_norm == "M" else "60a0m"
     if idade_meses is not None:
         for passo_meses in range(0, 480):
             ano_proj = ano_atual + ((hoje.month - 1 + passo_meses) // 12)
@@ -185,7 +209,7 @@ def calcular_blocos_aposentadoria(
             tc_proj_anos = anos_contrib + (passo_meses / 12.0)
             meta_m = (
                 _idade_progressiva_homem_meses(ano_proj)
-                if sexo == "M"
+                if sexo_norm == "M"
                 else _idade_progressiva_mulher_meses(ano_proj)
             )
             if id_proj_meses >= meta_m and tc_proj_anos >= base_tempo_exigido:
@@ -203,8 +227,17 @@ def calcular_blocos_aposentadoria(
         pend_prog.append("Data de nascimento não localizada no CNIS")
 
     coef_pr, rmi_pr = _rmi_com_anos(anos_contrib + (anos_para_prog or 0.0), usar_80=False)
+    idade_alvo_prog = 65 if sexo_norm == "M" else 62
+    obs_prog = (
+        f"Exige {idade_alvo_prog} anos de idade (teto da tabela progressiva a partir de 2027) e {int(base_tempo_exigido)} anos de contribuição. "
+        f"Hoje faltam {max(0.0, base_tempo_exigido - anos_contrib):.1f} anos de contribuição e ~{(anos_para_prog or 0.0):.1f} anos para atingir a idade mínima de {idade_alvo_prog} anos."
+        if idade_meses is not None
+        else "Data de nascimento não localizada no CNIS."
+    )
     blocos.append({
         "modalidade": "Idade Mínima Progressiva (Transição)",
+        "base_legal": "Art. 16 da EC nº 103/2019 e art. 188-J do Decreto nº 3.048/1999",
+        "base_legal_curta": "Art. 16 da EC nº 103/2019",
         "tempo_estimado": (
             "Direito já atingido"
             if anos_para_prog == 0
@@ -215,10 +248,12 @@ def calcular_blocos_aposentadoria(
             )
         ),
         "estimativa_valor": f"R$ {rmi_pr:,.2f} (Coef. {int(round(coef_pr * 100))}%)" if rmi_pr > 0 else "Sem base salarial no CNIS",
+        "estimativa_valor_brl": f"{_fmt_brl(rmi_pr)} (Coef. {int(round(coef_pr * 100))}%)" if rmi_pr > 0 else "Sem base salarial no CNIS",
         "pendencias_vermelho": pend_prog if pend_prog else ["Requisitos cumpridos"],
+        "observacao_detalhada": obs_prog,
     })
 
-    # 3. Aposentadoria por Idade
+    # 3. Aposentadoria Programada / Por Idade
     pend_idade = []
     anos_para_idade = None
     if idade_anos is not None:
@@ -246,8 +281,21 @@ def calcular_blocos_aposentadoria(
             anos_para_idade = max(anos_para_idade, falta_car)
 
     coef_id, rmi_id = _rmi_com_anos(anos_contrib + (anos_para_idade or 0.0), usar_80=False)
+    status_car = (
+        f"requisito de tempo já cumprido com {formatar_ymd_curto(dias_liquidos)}"
+        if anos_contrib >= carencia_min_anos
+        else f"faltam {max(0.0, carencia_min_anos - anos_contrib):.1f} anos de contribuição"
+    )
+    obs_idade = (
+        f"Exige {int(idade_min_idade)} anos de idade e no mínimo {int(carencia_min_anos)} anos de contribuição ({status_car}). "
+        f"Hoje faltam ~{(anos_para_idade or 0.0):.1f} anos para atingir a idade mínima de {int(idade_min_idade)} anos."
+        if idade_anos is not None
+        else "Data de nascimento não localizada no CNIS."
+    )
     blocos.append({
-        "modalidade": "Aposentadoria por Idade",
+        "modalidade": "Aposentadoria Programada / Por Idade",
+        "base_legal": "Art. 19 da EC nº 103/2019 e art. 48 da Lei nº 8.213/1991",
+        "base_legal_curta": "Art. 19 da EC 103/19 e Lei 8.213/91",
         "tempo_estimado": (
             "Direito já atingido"
             if anos_para_idade == 0
@@ -258,13 +306,19 @@ def calcular_blocos_aposentadoria(
             )
         ),
         "estimativa_valor": f"R$ {rmi_id:,.2f} (Coef. {int(round(coef_id * 100))}%)" if rmi_id > 0 else "Sem base salarial no CNIS",
+        "estimativa_valor_brl": f"{_fmt_brl(rmi_id)} (Coef. {int(round(coef_id * 100))}%)" if rmi_id > 0 else "Sem base salarial no CNIS",
         "pendencias_vermelho": pend_idade if pend_idade else ["Requisitos cumpridos"],
+        "observacao_detalhada": obs_idade,
     })
 
     # 4. Regra PCD (LC 142/2013 - Grau Leve como referência base, sem idade mínima)
     if possui_pcd:
-        meta_pcd_leve = 33.0 if sexo == "M" else 28.0
+        meta_pcd_leve = 33.0 if sexo_norm == "M" else 28.0
+        meta_pcd_mod = 29.0 if sexo_norm == "M" else 24.0
+        meta_pcd_grave = 25.0 if sexo_norm == "M" else 20.0
         falta_pcd = max(0.0, meta_pcd_leve - anos_contrib)
+        falta_mod = max(0.0, meta_pcd_mod - anos_contrib)
+        falta_grave = max(0.0, meta_pcd_grave - anos_contrib)
         rmi_pcd_val = max(piso_2026, min(teto_2026, media_80_maiores)) if media_80_maiores > 0 else 0.0
         pend_pcd = []
         if falta_pcd > 0:
@@ -272,15 +326,24 @@ def calcular_blocos_aposentadoria(
                 f"Faltam {falta_pcd:.1f} anos para Grau Leve ({int(meta_pcd_leve)}a) — ou menos se Grau Moderado/Grave (ver aba PCD)"
             )
         pend_pcd.append("Apresentar laudo médico e avaliação biopsicossocial (LC 142/2013)")
+        obs_pcd = (
+            f"Não exige idade mínima (aplica fator previdenciário apenas se benéfico). "
+            f"Faltam ~{falta_pcd:.1f} anos para Grau Leve ({int(meta_pcd_leve)}a), ~{falta_mod:.1f} anos para Grau Moderado ({int(meta_pcd_mod)}a) "
+            f"ou ~{falta_grave:.1f} anos para Grau Grave ({int(meta_pcd_grave)}a) — requer laudo médico e avaliação biopsicossocial."
+        )
         blocos.append({
             "modalidade": "Aposentadoria PCD (LC 142/2013)",
+            "base_legal": "Art. 3º da Lei Complementar nº 142/2013 e art. 70-B do Decreto nº 3.048/1999",
+            "base_legal_curta": "Art. 3º da LC nº 142/2013",
             "tempo_estimado": (
                 "Direito já atingido (Grau Leve)"
                 if falta_pcd == 0
                 else f"~{falta_pcd:.1f} anos ({hoje.year + int(round(falta_pcd))})"
             ),
             "estimativa_valor": f"R$ {rmi_pcd_val:,.2f} (100% da média 80% maiores)" if rmi_pcd_val > 0 else "Sem base salarial no CNIS",
+            "estimativa_valor_brl": f"{_fmt_brl(rmi_pcd_val)} (100% 80% maiores)" if rmi_pcd_val > 0 else "Sem base salarial no CNIS",
             "pendencias_vermelho": pend_pcd,
+            "observacao_detalhada": obs_pcd,
         })
 
     # 5. Conversão Especial / PPP (quando aplicável)
@@ -293,15 +356,23 @@ def calcular_blocos_aposentadoria(
         ]
         if falta_esp_base > 0:
             pend_esp.append(f"Faltam {falta_esp_base:.1f} anos já considerando o acréscimo especial")
+        obs_esp = (
+            f"Com acréscimo de {formatar_ymd(total_dias_bonus_especial)} (fator {1.4 if sexo_norm == 'M' else 1.2} até 13/11/2019), "
+            f"faltam ~{falta_esp_base:.1f} anos para completar {int(base_tempo_exigido)} anos de contribuição mediante apresentação de PPP/LTCAT."
+        )
         blocos.append({
             "modalidade": "Tempo Comum + Conversão Especial (PPP)",
+            "base_legal": "Art. 57 da Lei nº 8.213/1991 e art. 25, § 2º da EC nº 103/2019",
+            "base_legal_curta": "Art. 57 da Lei 8.213/91",
             "tempo_estimado": (
                 "Tempo mínimo atingido com PPP"
                 if falta_esp_base == 0
                 else f"~{falta_esp_base:.1f} anos ({hoje.year + int(round(falta_esp_base))})"
             ),
             "estimativa_valor": f"R$ {rmi_esp:,.2f} (Coef. {int(round(coef_esp * 100))}%)" if rmi_esp > 0 else "Sem base salarial no CNIS",
+            "estimativa_valor_brl": f"{_fmt_brl(rmi_esp)} (Coef. {int(round(coef_esp * 100))}%)" if rmi_esp > 0 else "Sem base salarial no CNIS",
             "pendencias_vermelho": pend_esp,
+            "observacao_detalhada": obs_esp,
         })
 
     linhas_txt = []
@@ -312,6 +383,7 @@ def calcular_blocos_aposentadoria(
             f"Valor: {b['estimativa_valor']} | Pendências: {pend_str}"
         )
     return blocos, "\n".join(linhas_txt)
+
 
 def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=False, possui_pcd=True):
     """
@@ -502,7 +574,7 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
         {
             "Indicador": "TEMPO LÍQUIDO DE CONTRIBUIÇÃO (COMUM)",
             "Valor": (
-                f"{dias_liquidos} dias ({formatar_ymd(dias_liquidos)}) — descontados {dias_concomitantes} dias concomitantes"
+                f"{dias_liquidos} dias ({formatar_ymd(dias_liquidos)}) — já descontados {dias_concomitantes} dias concomitantes"
                 if dias_concomitantes and dias_concomitantes > 0
                 else f"{dias_liquidos} dias ({formatar_ymd(dias_liquidos)})"
             ),
@@ -623,7 +695,7 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
             "Indicador": f"Simulação — {b['modalidade']}",
             "Valor": f"Projeção: {b['tempo_estimado']} | Valor estimado: {b['estimativa_valor']} | O que falta: {pend_str}",
         })
-    df_resumo = pd.concat([df_resumo, pd.DataFrame(linhas_simulacoes_resumo)], ignore_index=True)
+    df_resumo_completo = pd.concat([df_resumo, pd.DataFrame(linhas_simulacoes_resumo)], ignore_index=True)
 
     df_financeiro = pd.DataFrame([
         {"Metrica_Financeira": "Competências Extraídas (Desde 07/1994)", "Valor_Estimado": f"{len(salarios_corrigidos)} meses"},
@@ -654,72 +726,435 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
     if possui_pcd:
         texto_parecer += f"- Regra PCD (LC 142/2013): Direito à redução de tempo (25, 29 ou 33 anos H / 20, 24 ou 28 anos M) sem idade mínima e com média dos 80% maiores salários (100%), elevando a estimativa de R$ {rmi_regra_comum_hoje:,.2f} para R$ {rmi_regra_pcd_100:,.2f} (+ R$ {max(0, rmi_regra_pcd_100 - rmi_regra_comum_hoje):,.2f}/mês).\n"
 
-    linhas_parecer_estruturado = [
-        {
-            "Seção": "1. IDENTIFICAÇÃO DO SEGURADO E TEMPO LÍQUIDO",
-            "Detalhamento": (
-                f"Segurado(a): {nome_segurado or 'Não informado'} | Nascimento / Idade: {nasc_idade_str}\n"
-                f"Tempo Líquido Comprovado: {formatar_ymd(dias_liquidos)} ({dias_liquidos} dias) | "
-                f"Desconto Concomitância: {dias_concomitantes} dias (Bruto: {dias_brutos} dias)\n"
-                f"Ambiente Informado: {'Operacional / Área de Risco' if ambiente_operacional else 'Administrativo / Escritório'} | "
-                f"Média 100% Geral: R$ {media_100:,.2f} | Média 80% Maiores (PCD): R$ {media_80_maiores:,.2f}"
-            ),
-        },
-        {
-            "Seção": "2. PENDÊNCIAS E PROVIDÊNCIAS NO MEU INSS",
-            "Detalhamento": (
-                "\n".join(
-                    f"• Vínculo {err['Seq']} ({err['Nome_Empresa']}): {err['Status_Auditoria']} — Ação: {err['Plano_Acao_INSS']}"
-                    for err in erros_lista
-                )
-                if erros_lista
-                else "• Nenhuma pendência impeditiva crítica encontrada."
-            ),
-        },
-        {
-            "Seção": "3. PROJEÇÃO POR MODALIDADE DE APOSENTADORIA",
-            "Detalhamento": texto_blocos,
-        },
-        {
-            "Seção": "4. ANÁLISE ESPECIAL (PPP) E REGRA PCD (LC 142/2013)",
-            "Detalhamento": (
-                (
-                    f"• Conversão Especial (PPP): Acréscimo estimado de {formatar_ymd(total_dias_bonus_especial)}. "
-                    f"Solicitar PPP/LTCAT e conferir código de ocorrência (01 a 04) na GFIP/eSocial.\n"
-                    if (ambiente_operacional and total_dias_bonus_especial > 0)
-                    else "• Conversão Especial (PPP): Perfil Administrativo/Escritório selecionado (sem acréscimo automático de insalubridade/periculosidade).\n"
-                )
-                + (
-                    f"• Regra PCD (LC 142/2013): Direito à redução de tempo (25, 29 ou 33 anos H / 20, 24 ou 28 anos M) sem idade mínima e com "
-                    f"média dos 80% maiores salários (100%), elevando a estimativa de R$ {rmi_regra_comum_hoje:,.2f} para R$ {rmi_regra_pcd_100:,.2f} "
-                    f"(+ R$ {max(0, rmi_regra_pcd_100 - rmi_regra_comum_hoje):,.2f}/mês)."
-                    if possui_pcd
-                    else "• Regra PCD (LC 142/2013): Não selecionada para simulação principal."
-                )
-            ),
-        },
-    ]
-    df_parecer = pd.DataFrame(linhas_parecer_estruturado)
+    df_parecer_placeholder = pd.DataFrame([{"Parecer_Tecnico_Completo": texto_parecer}])
 
     with pd.ExcelWriter(destino_excel, engine="openpyxl") as writer:
         abas_dados = [
             ("1. 📋 CNIS EXTRAÍDO", df_vinculos),
-            ("2. ⏱️ TEMPO LÍQUIDO", df_resumo),
+            ("2. ⏱️ TEMPO LÍQUIDO", df_resumo_completo),
             ("3. ⚠️ APOSENT. ESPECIAL", df_especial),
             ("4. ♿ REGRA PCD (LC 142)", df_pcd),
             ("5. 💰 VALOR ESTIMADO (RMI)", df_financeiro),
-            ("6. ✅ PARECER FINAL", df_parecer),
+            ("6. ✅ PARECER FINAL", df_parecer_placeholder),
         ]
 
         fill_header = PatternFill(start_color="0F293A", end_color="0F293A", fill_type="solid")
+        fill_subhdr = PatternFill(start_color="1E3A5F", end_color="1E3A5F", fill_type="solid")
         font_header = Font(name="Calibri", size=11, bold=True, color="F3D06B")
+        font_subhdr = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
         fill_zebra = PatternFill(start_color="FFFDF5", end_color="FFFDF5", fill_type="solid")
+        fill_branco = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
+        fill_nota = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
+        fill_selo_acao = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
+        font_selo_acao = Font(name="Calibri", size=10, bold=True, color="92400E")
+        fill_selo_info = PatternFill(start_color="EFF6FF", end_color="EFF6FF", fill_type="solid")
+        font_selo_info = Font(name="Calibri", size=10, bold=True, color="1E40AF")
+        fill_selo_ok = PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid")
+        font_selo_ok = Font(name="Calibri", size=10, bold=True, color="166534")
+
         font_dados = Font(name="Calibri", size=10, color="1E293B")
-        font_alerta_vermelho = Font(name="Calibri", size=10, bold=True, color="B91C1C")
+        font_label_azul = Font(name="Calibri", size=10, bold=True, color="0F293A")
+        font_nota = Font(name="Calibri", size=8.5, color="64748B")
+
         borda_fina = Side(border_style="thin", color="CBD5E1")
         borda_grade = Border(left=borda_fina, right=borda_fina, top=borda_fina, bottom=borda_fina)
 
         for nome_aba, df_atual in abas_dados:
+            if nome_aba == "2. ⏱️ TEMPO LÍQUIDO":
+                # Escreve apenas os 5 indicadores principais em B2:C7 (que virarão B5:C10 após insert_rows(1,3))
+                df_resumo.to_excel(writer, index=False, sheet_name=nome_aba, startrow=1, startcol=1)
+                ws = writer.sheets[nome_aba]
+                ws.views.sheetView[0].showGridLines = False
+                ws.column_dimensions["A"].width = 12
+                ws.column_dimensions["B"].width = 48
+                ws.column_dimensions["C"].width = 38
+                ws.column_dimensions["D"].width = 4
+                ws.column_dimensions["E"].width = 34
+                ws.column_dimensions["F"].width = 28
+                ws.column_dimensions["G"].width = 22
+                ws.column_dimensions["H"].width = 36
+                ws.column_dimensions["I"].width = 115
+
+                ws.row_dimensions[1].height = 15
+                ws.row_dimensions[2].height = 24
+                for col_idx in (2, 3):
+                    ch = ws.cell(row=2, column=col_idx)
+                    ch.fill = fill_header
+                    ch.font = font_header
+                    ch.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                    ch.border = borda_grade
+
+                for r_idx in range(3, 8):
+                    ws.row_dimensions[r_idx].height = 44 if r_idx < 7 else 48
+                    fill_r = fill_zebra if r_idx % 2 == 1 else fill_branco
+                    for c_idx in (2, 3):
+                        cel = ws.cell(row=r_idx, column=c_idx)
+                        cel.fill = fill_r
+                        cel.font = font_label_azul if (r_idx == 7) else font_dados
+                        cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                        cel.border = borda_grade
+
+                # Painel lateral de Simulações por Modalidade em E2:I7 (virará E5:I10 após insert_rows(1,3))
+                ws.merge_cells("E2:I2")
+                cel_sim_hdr = ws.cell(row=2, column=5, value="--- SIMULAÇÕES POR MODALIDADE DE APOSENTADORIA ---")
+                cel_sim_hdr.fill = fill_header
+                cel_sim_hdr.font = font_header
+                cel_sim_hdr.alignment = Alignment(horizontal="center", vertical="center")
+                for c_idx in range(5, 10):
+                    ws.cell(row=2, column=c_idx).fill = fill_header
+                    ws.cell(row=2, column=c_idx).border = borda_grade
+
+                headers_sim = [
+                    "",
+                    "Lei que dispõe sobre essa análise",
+                    "Projeção - ano para aposentadoria completa",
+                    "Valor estimado benefício (simulação usando parâmetros de hoje até o final do período obrigatório)",
+                    "O que falta para se aposentar?",
+                ]
+                ws.row_dimensions[3].height = 45
+                for offset, h_txt in enumerate(headers_sim):
+                    c_idx = 5 + offset
+                    cel = ws.cell(row=3, column=c_idx, value=h_txt if h_txt else None)
+                    cel.fill = fill_header if h_txt else fill_zebra
+                    cel.font = font_header if h_txt else font_dados
+                    cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                    cel.border = borda_grade
+
+                for idx_b, b in enumerate(blocos_apos):
+                    r_sim = 4 + idx_b
+                    if ws.row_dimensions[r_sim].height is None or ws.row_dimensions[r_sim].height < 44:
+                        ws.row_dimensions[r_sim].height = 46
+                    fill_r = fill_branco if idx_b % 2 == 0 else fill_zebra
+
+                    c_mod = ws.cell(row=r_sim, column=5, value=b["modalidade"])
+                    c_mod.fill = fill_header
+                    c_mod.font = font_header
+                    c_mod.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+                    c_mod.border = borda_grade
+
+                    vals_sim = [
+                        b["base_legal"],
+                        b["tempo_estimado"],
+                        b["estimativa_valor"],
+                        b["observacao_detalhada"],
+                    ]
+                    for offset, v_txt in enumerate(vals_sim):
+                        c_cur = ws.cell(row=r_sim, column=6 + offset, value=v_txt)
+                        c_cur.fill = fill_r
+                        c_cur.font = font_dados
+                        c_cur.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                        c_cur.border = borda_grade
+                continue
+
+            if nome_aba == "6. ✅ PARECER FINAL":
+                ws = writer.book.create_sheet(title=nome_aba)
+                ws.views.sheetView[0].showGridLines = False
+                ws.column_dimensions["A"].width = 4
+                ws.column_dimensions["B"].width = 34
+                ws.column_dimensions["C"].width = 34
+                ws.column_dimensions["D"].width = 22
+                ws.column_dimensions["E"].width = 28
+                ws.column_dimensions["F"].width = 62
+
+                ws.row_dimensions[1].height = 15
+
+                def _banner_secao(row_num: int, titulo_sec: str):
+                    ws.row_dimensions[row_num].height = 24
+                    ws.merge_cells(start_row=row_num, start_column=2, end_row=row_num, end_column=6)
+                    c_tit = ws.cell(row=row_num, column=2, value=titulo_sec)
+                    c_tit.fill = fill_header
+                    c_tit.font = font_header
+                    c_tit.alignment = Alignment(horizontal="left", vertical="center")
+                    for cc in range(2, 7):
+                        ws.cell(row=row_num, column=cc).fill = fill_header
+                        ws.cell(row=row_num, column=cc).border = borda_grade
+
+                # BLOCO 1: IDENTIFICAÇÃO DO SEGURADO E TEMPO LÍQUIDO APURADO (linhas 2..7 -> viram 5..10)
+                _banner_secao(2, "1. IDENTIFICAÇÃO DO SEGURADO E TEMPO LÍQUIDO APURADO")
+
+                qtd_vinc_total = len(vinculos)
+                qtd_criticos = len(erros_lista)
+                qtd_regulares = max(0, qtd_vinc_total - qtd_criticos)
+                if qtd_vinc_total == 0:
+                    status_geral_cnis = "Nenhum vínculo identificado no extrato"
+                elif qtd_criticos > 0:
+                    status_geral_cnis = f"{qtd_regulares} vínculos regulares + {qtd_criticos} vínculo(s) com pendência crítica"
+                else:
+                    status_geral_cnis = f"{qtd_vinc_total} vínculos regulares sem pendência crítica"
+
+                desc_concom = (
+                    f"{dias_concomitantes} dias concomitantes descontados (bruto: {dias_brutos:,} dias)".replace(",", ".")
+                    if dias_concomitantes > 0
+                    else f"Sem dias concomitantes (bruto: {dias_brutos:,} dias)".replace(",", ".")
+                )
+
+                linhas_b1 = [
+                    (
+                        "Segurado(a)",
+                        nome_segurado or "Não informado",
+                        "Idade / Nascimento",
+                        f"{idade_atual} ({data_nascimento})" if data_nascimento else idade_atual,
+                    ),
+                    (
+                        "Tempo Líquido Comprovado",
+                        f"{formatar_ymd(dias_liquidos)} ({dias_liquidos:,} dias)".replace(",", "."),
+                        "Desconto Concomitância",
+                        desc_concom,
+                    ),
+                    (
+                        "Média Salarial (100% Geral)",
+                        f"{_fmt_brl(media_100)} ({len(salarios_corrigidos)} competências desde 07/1994)",
+                        "Média 80% Maiores (PCD)",
+                        f"{_fmt_brl(media_80_maiores)} | Teto INSS 2026: {_fmt_brl(teto_2026)}",
+                    ),
+                    (
+                        "Perfil / Ambiente Informado",
+                        "Operacional / Área de Risco" if ambiente_operacional else "Administrativo / Escritório",
+                        "Status Geral do CNIS",
+                        status_geral_cnis,
+                    ),
+                ]
+
+                for idx_r1, (lbl_e, val_e, lbl_d, val_d) in enumerate(linhas_b1):
+                    r_cur = 3 + idx_r1
+                    ws.row_dimensions[r_cur].height = 24
+                    ws.merge_cells(start_row=r_cur, start_column=5, end_row=r_cur, end_column=6)
+                    fill_r = fill_zebra if idx_r1 % 2 == 0 else fill_branco
+
+                    c2 = ws.cell(row=r_cur, column=2, value=lbl_e)
+                    c3 = ws.cell(row=r_cur, column=3, value=val_e)
+                    c4 = ws.cell(row=r_cur, column=4, value=lbl_d)
+                    c5 = ws.cell(row=r_cur, column=5, value=val_d)
+
+                    for cc in range(2, 7):
+                        cel = ws.cell(row=r_cur, column=cc)
+                        cel.fill = fill_r
+                        cel.border = borda_grade
+                        cel.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+
+                    c2.font = font_label_azul
+                    c3.font = font_label_azul if idx_r1 == 1 else font_dados
+                    c4.font = font_label_azul
+                    c5.font = font_dados
+
+                ws.row_dimensions[7].height = 10
+
+                # BLOCO 2: PENDÊNCIAS E PROVIDÊNCIAS PRIORITÁRIAS NO MEU INSS
+                _banner_secao(8, "2. PENDÊNCIAS E PROVIDÊNCIAS PRIORITÁRIAS NO MEU INSS")
+
+                r_hdr2 = 9
+                ws.row_dimensions[r_hdr2].height = 24
+                cols_b2 = [
+                    "Vínculo / Empresa",
+                    "Ocorrência Identificada",
+                    "Gravidade",
+                    "Impacto no Cálculo",
+                    "Plano de Ação Recomendado",
+                ]
+                for offset, h_txt in enumerate(cols_b2):
+                    cel = ws.cell(row=r_hdr2, column=2 + offset, value=h_txt)
+                    cel.fill = fill_subhdr
+                    cel.font = font_subhdr
+                    cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                    cel.border = borda_grade
+
+                linhas_pend_tabela = []
+                for err in erros_lista:
+                    detalhe_datas = ""
+                    if err.get("Data_Admissao"):
+                        detalhe_datas = f" (admissão {err['Data_Admissao']}, últ. remun. {err.get('Ultima_Remun') or '-'})"
+                    linhas_pend_tabela.append({
+                        "vinc": f"Vínculo {err['Seq']} — {err['Nome_Empresa']}",
+                        "ocorr": f"{err['Status_Auditoria'].replace('ERRO CRÍTICO: ', '').replace('ALERTA: ', '')}{detalhe_datas}",
+                        "grav": "AÇÃO NECESSÁRIA",
+                        "imp": "Bloqueio / pendência de acerto automático",
+                        "acao": err["Plano_Acao_INSS"],
+                    })
+
+                vinc_info = [
+                    v for v in vinculos
+                    if "INFO:" in v["Status_Auditoria"] or "ATENÇÃO:" in v["Status_Auditoria"] or "OPORTUNIDADE:" in v["Status_Auditoria"]
+                ]
+                if vinc_info:
+                    seqs_str = ", ".join(str(v["Seq"]) for v in vinc_info)
+                    inds_set = []
+                    for v in vinc_info:
+                        for token in str(v.get("Indicadores", "")).split(","):
+                            tk = token.strip()
+                            if tk and tk != "Sem Pendência" and tk not in inds_set:
+                                inds_set.append(tk)
+                    inds_txt = " / ".join(inds_set) if inds_set else "Indicadores de jornada / remuneração"
+                    if ambiente_operacional:
+                        linhas_pend_tabela.append({
+                            "vinc": f"Vínculos {seqs_str} — Setor Operacional / Risco",
+                            "ocorr": f"Indicadores {inds_txt}",
+                            "grav": "OPORTUNIDADE PPP",
+                            "imp": f"Acréscimo potencial de {formatar_ymd(total_dias_bonus_especial)} até 13/11/2019",
+                            "acao": "Solicitar PPP e LTCAT às empresas e conferir código de ocorrência GFIP/eSocial.",
+                        })
+                    else:
+                        linhas_pend_tabela.append({
+                            "vinc": f"Vínculos {seqs_str} — Setor Industrial / Óleo & Gás (Adm.)",
+                            "ocorr": f"Indicadores {inds_txt}",
+                            "grav": "INFORMATIVO",
+                            "imp": "Sem conversão especial (cargo administrativo)",
+                            "acao": "Manter documentação funcional; acréscimo especial (1,4) só se houver PPP comprovando exposição a agente nocivo.",
+                        })
+
+                if not linhas_pend_tabela:
+                    linhas_pend_tabela.append({
+                        "vinc": "Todos os vínculos auditados",
+                        "ocorr": "Nenhuma divergência crítica ou indicador impeditivo localizado",
+                        "grav": "REGULAR",
+                        "imp": "Cômputo integral do tempo líquido apurado",
+                        "acao": "Manter CTPS, holerites e comprovantes de recolhimento arquivados para eventual conferência.",
+                    })
+
+                r_cursor = 10
+                for idx_p, item_p in enumerate(linhas_pend_tabela):
+                    ws.row_dimensions[r_cursor].height = 38
+                    fill_r = fill_zebra if idx_p % 2 == 0 else fill_branco
+                    vals_p = [item_p["vinc"], item_p["ocorr"], item_p["grav"], item_p["imp"], item_p["acao"]]
+                    for offset, v_txt in enumerate(vals_p):
+                        cc = 2 + offset
+                        cel = ws.cell(row=r_cursor, column=cc, value=v_txt)
+                        cel.border = borda_grade
+                        if offset == 2:
+                            if v_txt == "AÇÃO NECESSÁRIA":
+                                cel.fill = fill_selo_acao
+                                cel.font = font_selo_acao
+                            elif v_txt in ("INFORMATIVO", "OPORTUNIDADE PPP"):
+                                cel.fill = fill_selo_info
+                                cel.font = font_selo_info
+                            else:
+                                cel.fill = fill_selo_ok
+                                cel.font = font_selo_ok
+                            cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                        else:
+                            cel.fill = fill_r
+                            cel.font = font_label_azul if offset == 0 else font_dados
+                            cel.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+                    r_cursor += 1
+
+                ws.row_dimensions[r_cursor].height = 10
+                r_cursor += 1
+
+                # BLOCO 3: PROJEÇÃO COMPARATIVA POR MODALIDADE DE APOSENTADORIA
+                _banner_secao(r_cursor, "3. PROJEÇÃO COMPARATIVA POR MODALIDADE DE APOSENTADORIA")
+                r_cursor += 1
+
+                ws.row_dimensions[r_cursor].height = 24
+                cols_b3 = [
+                    "Modalidade de Aposentadoria",
+                    "Base Legal",
+                    "Previsão / Tempo Faltante",
+                    "RMI Estimada (Hoje)",
+                    "Requisitos e Observações Técnicas",
+                ]
+                for offset, h_txt in enumerate(cols_b3):
+                    cel = ws.cell(row=r_cursor, column=2 + offset, value=h_txt)
+                    cel.fill = fill_subhdr
+                    cel.font = font_subhdr
+                    cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                    cel.border = borda_grade
+                r_cursor += 1
+
+                for idx_m, b in enumerate(blocos_apos):
+                    ws.row_dimensions[r_cursor].height = 42
+                    fill_r = fill_zebra if idx_m % 2 == 0 else fill_branco
+                    prev_txt = f"{b['tempo_estimado']}*" if "PCD" in b["modalidade"] else b["tempo_estimado"]
+                    vals_m = [
+                        b["modalidade"],
+                        b["base_legal_curta"],
+                        prev_txt,
+                        b["estimativa_valor_brl"],
+                        b["observacao_detalhada"],
+                    ]
+                    for offset, v_txt in enumerate(vals_m):
+                        cc = 2 + offset
+                        cel = ws.cell(row=r_cursor, column=cc, value=v_txt)
+                        cel.fill = fill_r
+                        cel.border = borda_grade
+                        if offset == 0:
+                            cel.font = font_label_azul
+                            cel.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+                        elif offset == 3:
+                            cel.font = font_label_azul
+                            cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                        elif offset in (1, 2):
+                            cel.font = font_dados
+                            cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                        else:
+                            cel.font = font_dados
+                            cel.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+                    r_cursor += 1
+
+                ws.row_dimensions[r_cursor].height = 10
+                r_cursor += 1
+
+                # BLOCO 4: CONCLUSÃO TÉCNICA E DIRETRIZES ESTRATÉGICAS
+                _banner_secao(r_cursor, "4. CONCLUSÃO TÉCNICA E DIRETRIZES ESTRATÉGICAS")
+                r_cursor += 1
+
+                dif_pcd_brl = _fmt_brl(max(0.0, rmi_regra_pcd_100 - rmi_regra_comum_hoje))
+                conclusoes = [
+                    (
+                        "Enquadramento Especial (PPP)",
+                        (
+                            f"Com o perfil Operacional / Área de Risco informado, estima-se acréscimo de {formatar_ymd(total_dias_bonus_especial)} "
+                            f"(fator {fator_conv:.1f} até 13/11/2019), sujeito à apresentação de PPP/LTCAT emitido pelo empregador."
+                            if (ambiente_operacional and total_dias_bonus_especial > 0)
+                            else f"Com o perfil Administrativo/Escritório informado, não há conversão de tempo especial (fator {fator_conv:.1f}). Caso possua PPP técnico comprovando exposição habitual a agentes nocivos antes de 13/11/2019, o tempo líquido poderá ser recalculado."
+                        ),
+                    ),
+                    (
+                        "Vantagem Comparativa PCD (LC 142/2013)",
+                        (
+                            f"Caso se enquadre na condição de Pessoa com Deficiência mediante perícia biopsicossocial do INSS, a regra aplica 100% da média dos 80% maiores salários ({_fmt_brl(rmi_regra_pcd_100)} contra {_fmt_brl(rmi_regra_comum_hoje)} na regra comum atual de {int(coef_reforma*100)}%), elevando o benefício em +{dif_pcd_brl}/mês e antecipando a data em até 9 a 10 anos."
+                            if possui_pcd
+                            else "Modalidade PCD (LC 142/2013) não habilitada no perfil atual; caso possua impedimento de longo prazo, reavalie com laudo médico e avaliação biopsicossocial."
+                        ),
+                    ),
+                    (
+                        "Projeção Futura pelo Teto do INSS",
+                        f"Mantendo recolhimentos pelo teto previdenciário ({_fmt_brl(teto_2026)} em 2026) até atingir 40 anos de contribuição, a média atualizada tende a convergir para o teto integral do INSS, reduzindo o impacto das remunerações iniciais anteriores a 2010.",
+                    ),
+                ]
+
+                for idx_c, (tit_c, txt_c) in enumerate(conclusoes):
+                    ws.row_dimensions[r_cursor].height = 38
+                    ws.merge_cells(start_row=r_cursor, start_column=3, end_row=r_cursor, end_column=6)
+                    fill_r = fill_zebra if idx_c % 2 == 0 else fill_branco
+                    c_lbl = ws.cell(row=r_cursor, column=2, value=tit_c)
+                    c_txt = ws.cell(row=r_cursor, column=3, value=txt_c)
+                    for cc in range(2, 7):
+                        cel = ws.cell(row=r_cursor, column=cc)
+                        cel.fill = fill_r
+                        cel.border = borda_grade
+                        cel.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+                    c_lbl.font = font_label_azul
+                    c_txt.font = font_dados
+                    r_cursor += 1
+
+                ws.row_dimensions[r_cursor].height = 10
+                r_cursor += 1
+
+                ws.row_dimensions[r_cursor].height = 22
+                ws.merge_cells(start_row=r_cursor, start_column=2, end_row=r_cursor, end_column=6)
+                c_nota = ws.cell(
+                    row=r_cursor,
+                    column=2,
+                    value="Nota Metodológica: Simulação técnico-informativa elaborada com base exclusiva nos dados extraídos do CNIS e na legislação previdenciária vigente em 2026 (EC 103/2019, Lei 8.213/1991 e LC 142/2013). Não substitui protocolo oficial perante o INSS.",
+                )
+                for cc in range(2, 7):
+                    cel = ws.cell(row=r_cursor, column=cc)
+                    cel.fill = fill_nota
+                    cel.border = borda_grade
+                    cel.font = font_nota
+                    cel.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+                continue
+
+            # Demais abas: 1, 3, 4 e 5
             df_atual.to_excel(writer, index=False, sheet_name=nome_aba, startrow=1, startcol=1)
             ws = writer.sheets[nome_aba]
             ws.views.sheetView[0].showGridLines = False
@@ -738,43 +1173,31 @@ def extrair_cnis_v5(fonte_pdf, destino_excel, sexo="M", ambiente_operacional=Fal
                 max_linhas = 1
                 for col_idx in range(2, len(df_atual.columns) + 2):
                     cell = ws.cell(row=row_idx, column=col_idx)
-                    col_nome = str(df_atual.columns[col_idx - 2])
                     texto_cel = str(cell.value or "")
-                    destaque_pend = (
-                        nome_aba == "2. ⏱️ TEMPO LÍQUIDO"
-                        and str(df_atual.iloc[row_idx - 3, 0]).startswith("Simulação —")
-                        and ("Faltam" in texto_cel or "Não atinge" in texto_cel or "Verificar" in texto_cel)
-                    )
-                    cell.font = font_alerta_vermelho if destaque_pend else font_dados
+                    cell.font = font_dados
                     cell.border = borda_grade
                     if row_idx % 2 == 1:
                         cell.fill = fill_zebra
-                    alin_h = "left" if (
-                        nome_aba == "6. ✅ PARECER FINAL"
-                        or (nome_aba == "2. ⏱️ TEMPO LÍQUIDO" and str(df_atual.iloc[row_idx - 3, 0]).startswith("Simulação —"))
-                    ) else "center"
-                    cell.alignment = Alignment(horizontal=alin_h, vertical="center", wrap_text=True)
-
+                    if nome_aba == "1. 📋 CNIS EXTRAÍDO" and col_idx == 13:
+                        if "ERRO" in texto_cel or "ALERTA" in texto_cel:
+                            cell.fill = fill_selo_acao
+                            cell.font = font_selo_acao
+                        elif "INFO" in texto_cel or "OPORTUNIDADE" in texto_cel:
+                            cell.fill = fill_selo_info
+                            cell.font = font_selo_info
+                    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
                     linhas_texto = texto_cel.count("\n") + 1 + (len(texto_cel) // 65)
                     max_linhas = max(max_linhas, linhas_texto)
 
-                if nome_aba == "6. ✅ PARECER FINAL":
-                    ws.row_dimensions[row_idx].height = max(56, max_linhas * 16)
-                else:
-                    ws.row_dimensions[row_idx].height = max(24, max_linhas * 16)
+                ws.row_dimensions[row_idx].height = max(24, max_linhas * 16)
 
             for col_idx in range(2, len(df_atual.columns) + 2):
                 col_letter = ws.cell(row=2, column=col_idx).column_letter
-                if nome_aba == "6. ✅ PARECER FINAL":
-                    ws.column_dimensions[col_letter].width = 28 if col_idx == 2 else 110
-                elif nome_aba == "2. ⏱️ TEMPO LÍQUIDO" and col_idx == len(df_atual.columns) + 1:
-                    ws.column_dimensions[col_letter].width = 85
-                else:
-                    max_len = max(
-                        (len(str(ws.cell(row=r, column=col_idx).value or "")) for r in range(2, len(df_atual) + 3)),
-                        default=12
-                    )
-                    ws.column_dimensions[col_letter].width = min(max(max_len + 5, 16), 48)
+                max_len = max(
+                    (len(str(ws.cell(row=r, column=col_idx).value or "")) for r in range(2, len(df_atual) + 3)),
+                    default=12
+                )
+                ws.column_dimensions[col_letter].width = min(max(max_len + 5, 16), 48)
 
         cores_abas = {
             "1. 📋 CNIS EXTRAÍDO": "0F293A",
