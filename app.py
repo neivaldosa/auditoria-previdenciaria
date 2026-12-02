@@ -202,44 +202,6 @@ def aplicar_logo_todas_abas_excel(buffer_excel):
     return saida_final.getvalue()
 
 
-@st.cache_data
-def _carregar_prova_dossie_b64() -> str:
-    candidatos = [
-        "prova_resultados_dossie.png",
-        "prova_resultados_dossie.jpg",
-        "prova_resultados_dossie.jpeg",
-        "resultados_dossie.png",
-        "resultados_dossie.jpg",
-    ]
-    for nome in candidatos:
-        if os.path.exists(nome):
-            try:
-                with open(nome, "rb") as f:
-                    return base64.b64encode(f.read()).decode("utf-8")
-            except Exception:
-                pass
-    return ""
-
-
-@st.cache_data
-def _carregar_prova_seguranca_b64() -> str:
-    candidatos = [
-        "prova_seguranca_gemini.png",
-        "prova_seguranca_gemini.jpg",
-        "prova_seguranca_gemini.jpeg",
-        "seguranca_gemini.png",
-        "seguranca_lgpd.png",
-    ]
-    for nome in candidatos:
-        if os.path.exists(nome):
-            try:
-                with open(nome, "rb") as f:
-                    return base64.b64encode(f.read()).decode("utf-8")
-            except Exception:
-                pass
-    return ""
-
-
 def _primeiro_nome_empresa(nome_empresa: str) -> str:
     if not nome_empresa:
         return "Vínculo identificado"
@@ -834,13 +796,14 @@ LINK_MP_DESCONTO_50 = LINK_MP_AVULSO_19
 LINK_MP_PASSE_7D = _links_secrets.get("passe_7d", "https://mpago.la/2aGyJn9")
 LINK_MP_PASSE_30D = _links_secrets.get("passe_30d", "https://mpago.la/2iXqtct")
 EMAIL_SUPORTE = "inteligenciaprevidenciariaaudi@gmail.com"
+WHATSAPP_NUMERO = "5521968807955"
 
 if "plano_ativo" not in st.session_state:
     st.session_state["plano_ativo"] = "GRATUITO"
 if "desconto_50" not in st.session_state:
     st.session_state["desconto_50"] = False
-if "aviso_cadastro_obrigatorio" not in st.session_state:
-    st.session_state["aviso_cadastro_obrigatorio"] = False
+if "abrir_acesso_mobile" not in st.session_state:
+    st.session_state["abrir_acesso_mobile"] = False
 if "gaveta_ia_aberta" not in st.session_state:
     st.session_state["gaveta_ia_aberta"] = False
 if "mensagens_ia" not in st.session_state:
@@ -860,13 +823,24 @@ elif acesso_url in CODIGOS_BRINDE_GRATIS:
 elif acesso_url in CODIGOS_DESCONTO_50:
     st.session_state["desconto_50"] = True
 
+if st.query_params.get("abrir_conta") == "1":
+    st.query_params.pop("abrir_conta", None)
+    st.session_state["abrir_acesso_mobile"] = True
+
 st.markdown("""
 <style>
     @media (min-width: 769px) {
-        .st-key-menu_celular {
+        .st-key-menu_celular,
+        .mobile-only-block {
             display: none !important;
         }
     }
+    @media (max-width: 768px) {
+        .desktop-only-block {
+            display: none !important;
+        }
+    }
+
     #MainMenu {visibility: hidden;}
     [data-testid="stToolbar"] {display: none !important;}
     [data-testid="stDecoration"] {display: none !important;}
@@ -917,15 +891,16 @@ st.markdown("""
     }
 
     @media (max-width: 768px) {
+        section[data-testid="stSidebar"],
         [data-testid="stSidebarCollapseButton"],
         [data-testid="collapsedControl"] {
             display: none !important;
         }
         .block-container {
-            padding-top: 0.55rem !important;
-            padding-left: 0.75rem !important;
-            padding-right: 0.75rem !important;
-            padding-bottom: 7.5rem !important;
+            padding-top: 0.5rem !important;
+            padding-left: 0.7rem !important;
+            padding-right: 0.7rem !important;
+            padding-bottom: 6.5rem !important;
             max-width: 100% !important;
         }
     }
@@ -1061,7 +1036,7 @@ st.markdown("""
         color: #0F293A !important;
         border: none !important;
         font-weight: 700 !important;
-        padding: 0.4rem 1.1rem !important;
+        padding: 0.45rem 1.15rem !important;
         border-radius: 6px !important;
     }
     .pricing-grid {
@@ -1118,18 +1093,18 @@ st.markdown("""
         list-style: none;
         padding: 0;
         margin: 0 0 0.7rem 0;
-        font-size: 0.8rem;
-        line-height: 1.48;
+        font-size: 0.82rem;
+        line-height: 1.5;
     }
     .plan-cta {
         display: block;
         text-align: center;
-        padding: 0.48rem 0.8rem;
-        border-radius: 6px;
+        padding: 0.55rem 0.8rem;
+        border-radius: 8px;
         font-weight: 700;
         text-decoration: none !important;
-        font-size: 0.84rem;
-        margin-top: 0.35rem;
+        font-size: 0.86rem;
+        margin-top: 0.4rem;
     }
     .cta-outline {
         border: 1.5px solid #0F293A;
@@ -1144,6 +1119,22 @@ st.markdown("""
         border: 1.5px solid #C59B27;
         color: #F3D06B !important;
         background-color: rgba(197, 155, 39, 0.12);
+    }
+    .dossie-pill-hint {
+        display: inline-block;
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #8A6810;
+        background: #FFFDF5;
+        border: 1px solid #C59B27;
+        border-radius: 20px;
+        padding: 2px 9px;
+        margin-bottom: 0.45rem;
+    }
+    .plan-card.featured .dossie-pill-hint {
+        color: #F3D06B;
+        background: rgba(197, 155, 39, 0.16);
+        border-color: rgba(197, 155, 39, 0.55);
     }
     .feature-grid {
         display: grid;
@@ -1167,14 +1158,14 @@ st.markdown("""
         margin-bottom: 0.25rem;
     }
     .feature-desc {
-        font-size: 0.76rem;
+        font-size: 0.78rem;
         color: #475569;
-        line-height: 1.35;
+        line-height: 1.38;
         margin: 0;
     }
     .metric-card {
         background-color: #FFFFFF;
-        padding: 1.2rem;
+        padding: 1.15rem;
         border-radius: 10px;
         border: 1px solid #E2E8F0;
         border-left: 4px solid #0F293A;
@@ -1298,10 +1289,11 @@ st.markdown("""
         color: #991B1B !important;
         border: 1.5px solid #FCA5A5;
         font-weight: 800;
-        font-size: 0.86rem;
-        padding: 0.55rem 1.25rem;
+        font-size: 0.88rem;
+        padding: 0.65rem 1.25rem;
         border-radius: 8px;
         text-decoration: none !important;
+        text-align: center;
     }
     .alert-red-cta:hover {
         background-color: #FFFFFF;
@@ -1347,32 +1339,59 @@ st.markdown("""
         background-color: #0F293A;
         border: 2px solid #C59B27;
         color: #FFFFFF;
-        font-weight: 600;
-        padding: 0.55rem 1.5rem;
+        font-weight: 700;
+        padding: 0.65rem 1.5rem;
         border-radius: 8px;
-        font-size: 0.96rem;
+        font-size: 0.98rem;
     }
+    .lgpd-upload-header {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0.25rem 0 0.45rem 0;
+    }
+    .lgpd-upload-title {
+        font-size: 1.12rem;
+        font-weight: 700;
+        color: #0F293A;
+        margin: 0;
+    }
+    .lgpd-pill-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: #FFFDF5;
+        border: 1.5px solid #C59B27;
+        color: #0F293A;
+        font-size: 0.76rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 20px;
+    }
+
+    /* Botões flutuantes diretos (sem menu hover que trava no toque) */
     .floating-container {
         position: fixed;
-        bottom: 72px;
-        right: 22px;
+        bottom: 16px;
+        right: 16px;
         display: flex;
         flex-direction: column;
         align-items: flex-end;
-        gap: 10px;
+        gap: 8px;
         z-index: 9999;
     }
     .float-btn {
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 10px 16px;
+        gap: 7px;
+        padding: 9px 14px;
         border-radius: 50px;
-        font-size: 0.85rem;
+        font-size: 0.83rem;
         font-weight: 700;
         text-decoration: none !important;
         box-shadow: 0 6px 16px rgba(15, 41, 58, 0.25);
-        transition: transform 0.2s ease;
+        transition: transform 0.15s ease;
     }
     .float-btn:hover {
         transform: translateY(-2px);
@@ -1383,8 +1402,9 @@ st.markdown("""
         border: 1.5px solid #C59B27;
     }
     .float-support {
-        background-color: #C59B27;
-        color: #0F293A !important;
+        background-color: #25D366;
+        color: #FFFFFF !important;
+        border: 1.5px solid #1EBE5D;
     }
 
     .st-key-caixa_lateral_inss {
@@ -1433,140 +1453,6 @@ st.markdown("""
     .st-key-caixa_lateral_inss [data-testid="stChatMessage"] li::marker {
         color: #F3D06B !important;
     }
-
-    .dossie-trigger-card {
-        position: relative;
-        cursor: pointer;
-    }
-    .dossie-popover-card {
-        display: none;
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 390px;
-        max-width: calc(100vw - 24px);
-        max-height: 88vh;
-        overflow-y: auto;
-        background: linear-gradient(180deg, #0F293A 0%, #15344A 100%);
-        border: 2px solid #C59B27;
-        border-radius: 14px;
-        padding: 0.9rem 1rem;
-        color: #FFFFFF;
-        box-shadow: 0 18px 44px rgba(15, 41, 58, 0.55);
-        z-index: 10025;
-        text-align: left;
-    }
-    .dossie-trigger-card:hover .dossie-popover-card,
-    .dossie-trigger-card:focus-within .dossie-popover-card {
-        display: block;
-    }
-    .dossie-pill-hint {
-        display: inline-block;
-        font-size: 0.72rem;
-        font-weight: 700;
-        color: #8A6810;
-        background: #FFFDF5;
-        border: 1px solid #C59B27;
-        border-radius: 20px;
-        padding: 2px 9px;
-        margin-bottom: 0.45rem;
-    }
-    .plan-card.featured .dossie-pill-hint {
-        color: #F3D06B;
-        background: rgba(197, 155, 39, 0.16);
-        border-color: rgba(197, 155, 39, 0.55);
-    }
-
-    .lgpd-trigger-wrap {
-        position: relative;
-        display: block;
-    }
-    .lgpd-trigger-inline {
-        position: relative;
-        display: inline-block;
-    }
-    .lgpd-popover-card {
-        display: none;
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 390px;
-        max-width: calc(100vw - 24px);
-        max-height: 88vh;
-        overflow-y: auto;
-        background: linear-gradient(180deg, #0F293A 0%, #15344A 100%);
-        border: 2px solid #C59B27;
-        border-radius: 14px;
-        padding: 0.9rem 1rem;
-        color: #FFFFFF;
-        box-shadow: 0 18px 44px rgba(15, 41, 58, 0.55);
-        z-index: 10020;
-    }
-    .lgpd-trigger-wrap:hover .lgpd-popover-card,
-    .lgpd-trigger-wrap:focus-within .lgpd-popover-card,
-    .lgpd-trigger-inline:hover .lgpd-popover-card,
-    .lgpd-trigger-inline:focus-within .lgpd-popover-card {
-        display: block;
-    }
-    .lgpd-pop-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        border-bottom: 1px solid rgba(197, 155, 39, 0.45);
-        padding-bottom: 0.45rem;
-        margin-bottom: 0.55rem;
-    }
-    .lgpd-pop-title {
-        font-size: 0.88rem;
-        font-weight: 800;
-        color: #F3D06B;
-    }
-    .lgpd-pop-hint {
-        font-size: 0.72rem;
-        color: #CBD5E1;
-    }
-    .lgpd-pop-body {
-        font-size: 0.8rem;
-        color: #F8FAFC;
-        line-height: 1.45;
-    }
-    .lgpd-pop-img {
-        width: 100%;
-        height: auto;
-        border-radius: 10px;
-        border: 1.5px solid #C59B27;
-        margin-top: 0.45rem;
-        display: block;
-    }
-    .lgpd-upload-header {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin: 0.35rem 0 0.45rem 0;
-    }
-    .lgpd-upload-title {
-        font-size: 1.12rem;
-        font-weight: 700;
-        color: #0F293A;
-        margin: 0;
-    }
-    .lgpd-pill-trigger {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        background: #FFFDF5;
-        border: 1.5px solid #C59B27;
-        color: #0F293A;
-        font-size: 0.76rem;
-        font-weight: 700;
-        padding: 3px 10px;
-        border-radius: 20px;
-        cursor: pointer;
-    }
     .st-key-caixa_lateral_inss button[kind="secondary"],
     .st-key-caixa_lateral_inss [data-testid="stBaseButton-secondary"] {
         background: #F8E7B2 !important;
@@ -1598,31 +1484,34 @@ st.markdown("""
 
     @media (max-width: 768px) {
         .hero-box {
-            flex-direction: column;
+            flex-direction: row;
             align-items: center;
-            text-align: center !important;
-            padding: 0.95rem 0.9rem !important;
-            gap: 0.55rem !important;
+            text-align: left !important;
+            padding: 0.75rem 0.85rem !important;
+            gap: 0.65rem !important;
+            margin-bottom: 0.55rem !important;
         }
         .hero-box > div {
-            text-align: center !important;
+            text-align: left !important;
             width: 100%;
         }
         .hero-logo {
-            width: 58px !important;
-            height: 58px !important;
+            width: 48px !important;
+            height: 48px !important;
         }
         .hero-badge {
-            font-size: 0.66rem !important;
+            font-size: 0.62rem !important;
+            margin-bottom: 0.2rem !important;
         }
         .hero-title {
-            font-size: 1.18rem !important;
-            line-height: 1.24 !important;
+            font-size: 1.06rem !important;
+            line-height: 1.22 !important;
             letter-spacing: -0.2px !important;
+            margin-bottom: 0.15rem !important;
         }
         .hero-subtitle {
-            font-size: 0.81rem !important;
-            line-height: 1.38 !important;
+            font-size: 0.77rem !important;
+            line-height: 1.32 !important;
         }
         [data-testid="stExpander"] summary {
             font-size: 0.84rem !important;
@@ -1636,15 +1525,17 @@ st.markdown("""
             gap: 0.7rem !important;
         }
         .metric-card {
-            padding: 0.9rem 1rem !important;
+            padding: 0.85rem 0.95rem !important;
         }
         .metric-value {
             font-size: 1.25rem !important;
         }
         .stButton > button,
         .stDownloadButton > button,
-        a[data-testid="stBaseLinkButton-secondary"] {
+        a[data-testid="stBaseLinkButton-secondary"],
+        .alert-red-cta {
             width: 100% !important;
+            display: block !important;
         }
         [data-testid="stTabs"] [role="tablist"] {
             overflow-x: auto !important;
@@ -1657,18 +1548,14 @@ st.markdown("""
             padding: 0.45rem 0.65rem !important;
         }
         .floating-container {
-            bottom: 64px !important;
+            bottom: 12px !important;
             right: 10px !important;
             gap: 6px !important;
         }
         .float-btn {
-            padding: 6px 11px !important;
-            font-size: 0.73rem !important;
+            padding: 7px 12px !important;
+            font-size: 0.76rem !important;
             gap: 5px !important;
-        }
-        .support-menu {
-            width: 220px !important;
-            bottom: 40px !important;
         }
         .st-key-caixa_lateral_inss {
             top: 12px !important;
@@ -1687,90 +1574,24 @@ if LOGO_SITE and os.path.exists(LOGO_SITE):
     with open(LOGO_SITE, "rb") as _f_logo:
         _logo_b64 = base64.b64encode(_f_logo.read()).decode("utf-8")
 
-_prova_seg_b64 = _carregar_prova_seguranca_b64()
-_img_prova_seg_html = (
-    f'<img src="data:image/png;base64,{_prova_seg_b64}" class="lgpd-pop-img" alt="Verificação de segurança e LGPD no Gemini" />'
-    if _prova_seg_b64
-    else (
-        '<div style="background:rgba(255,255,255,0.07); border:1px solid rgba(197,155,39,0.4); border-radius:10px; padding:0.75rem; margin-top:0.5rem;">'
-        '<div style="color:#F3D06B; font-weight:700; margin-bottom:0.35rem;">✦ Resposta do Gemini sobre a segurança do CNIS:</div>'
-        '<div style="color:#FFFFFF; font-size:0.79rem; line-height:1.45;">'
-        '"Pode confiar sim! A plataforma foi desenvolvida com protocolos modernos de segurança e criptografia, seguindo rigorosamente a Lei Geral de Proteção de Dados (LGPD). '
-        'Os dados do seu arquivo são processados em memória com sigilo absoluto e utilizados exclusivamente para gerar o seu relatório."'
-        '</div></div>'
-    )
-)
-
-POPUP_SEGURANCA_HTML = (
-    '<div class="lgpd-popover-card">'
-    '<div class="lgpd-pop-header">'
-    '<span class="lgpd-pop-title">🛡️ Sigilo Absoluto &amp; Conformidade LGPD</span>'
-    '<span class="lgpd-pop-hint">Passe fora ou toque fora para fechar</span>'
-    '</div>'
-    '<div class="lgpd-pop-body">'
-    'Seu PDF do CNIS é lido <strong>100% em memória</strong> apenas durante a auditoria e <strong>nunca fica gravado em disco</strong>.'
-    + _img_prova_seg_html
-    + '</div>'
-    '</div>'
-)
-
-_prova_dossie_b64 = _carregar_prova_dossie_b64()
-_img_prova_dossie_html = (
-    f'<img src="data:image/jpeg;base64,{_prova_dossie_b64}" class="lgpd-pop-img" alt="Como o Dossiê Completo ajuda na sua aposentadoria" />'
-    if _prova_dossie_b64
-    else (
-        '<div style="background:rgba(255,255,255,0.07); border:1px solid rgba(197,155,39,0.4); border-radius:10px; padding:0.75rem; margin-top:0.5rem;">'
-        '<div style="color:#F3D06B; font-weight:700; margin-bottom:0.35rem;">✦ Como o Dossiê ajuda na sua aposentadoria:</div>'
-        '<div style="color:#FFFFFF; font-size:0.79rem; line-height:1.45;">'
-        'O Dossiê funciona como um <strong>raio-X completo</strong> da sua vida profissional: revela pendências escondidas no CNIS, '
-        'mostra o que está regular, onde estão as travas e quais comprovantes reunir antes de pedir o benefício no INSS.'
-        '</div></div>'
-    )
-)
-
-POPUP_DOSSIE_HTML = (
-    '<div class="dossie-popover-card">'
-    '<div class="lgpd-pop-header">'
-    '<span class="lgpd-pop-title">📋 Por que o Dossiê faz diferença no INSS</span>'
-    '<span class="lgpd-pop-hint">Passe fora ou toque fora para fechar</span>'
-    '</div>'
-    '<div class="lgpd-pop-body">'
-    'Veja como a auditoria completa evita exigências demoradas e benefício concedido com valor menor:'
-    + _img_prova_dossie_html
-    + '</div>'
-    '</div>'
-)
-
 _img_hero_html = (
     f'<img src="data:image/png;base64,{_logo_b64}" class="hero-logo" style="width:76px; height:76px; border-radius:10px; border:1.5px solid #C59B27; flex-shrink:0;" />'
     if _logo_b64 else ""
 )
 
+# 1. HERO COMPACTO (ACIMA DA DOBRA NO CELULAR E COMPLETO NO PC)
 st.markdown(f"""
 <div id="topo-pagina" class="hero-box">
     {_img_hero_html}
     <div>
         <div class="hero-badge">Inteligência Previdenciária & Auditoria</div>
         <h1 class="hero-title">Diagnóstico Estratégico de Aposentadoria e CNIS</h1>
-        <p class="hero-subtitle">Auditoria completa do CNIS e simulação de cenários: Regra dos Pontos, Idade Progressiva, Aposentadoria por Idade, Especial (PPP/Risco) e PCD (LC 142/2013).</p>
+        <p class="hero-subtitle">Descubra erros ocultos no CNIS (PREC-MENOR-MIN, IEAN, PEXT), tempo líquido real, Especial (PPP) e PCD (LC 142/2013).</p>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
-st.markdown("""
-<div style="background:linear-gradient(90deg, #FFFDF5 0%, #FFFFFF 100%); border:1.5px solid #C59B27; border-left:5px solid #0F293A; border-radius:10px; padding:0.75rem 1.1rem; margin-bottom:0.75rem; font-size:0.86rem; color:#0F293A; line-height:1.45;">
-    <strong>🛡️ Por que não usar o ChatGPT ou IAs genéricas para ler seu CNIS?</strong><br>
-    Ferramentas genéricas de texto costumam errar datas, ignorar indicadores ocultos do INSS (como <em>PREC-MENOR-MIN</em>, <em>IEAN</em> e <em>PEXT</em>) e somar períodos concomitantes de forma incorreta. Aqui, cada vínculo e remuneração passa por <strong>regras determinísticas da legislação previdenciária</strong> com sigilo total (LGPD).
-</div>
-""", unsafe_allow_html=True)
-
-with st.expander("📌 NÃO POSSUI O ARQUIVO PDF DO CNIS? CLIQUE AQUI PARA VER O PASSO A PASSO OFICIAL (2 MINUTOS)"):
-    st.markdown("""
-    1. **Acesse o Portal:** Entre em [meu.inss.gov.br](https://inss.gov.br) ou abra o aplicativo **Meu INSS** com sua conta **Gov.br**.
-    2. **Busque o Extrato:** Clique em **"Extratos e Comprovantes"** e selecione **"Extrato de Contribuições (CNIS)"**.
-    3. **Baixe a Versão Completa:** Role até o final, clique em **"Baixar Documento"** e escolha **"Vínculos, Contribuições e Remunerações"**.
-    """)
-
+# 2. SIDEBAR COMPLETO PARA DESKTOP (PRESERVADO INTACTO)
 with st.sidebar:
     _img_side_html = (
         f'<img src="data:image/png;base64,{_logo_b64}" style="width:54px; height:54px; border-radius:10px; border:1.5px solid #C59B27; flex-shrink:0;" />'
@@ -1803,7 +1624,7 @@ with st.sidebar:
     ambiente_operacional = (ambiente == "Operacional / Área de Risco (Insalubridade/Periculosidade)")
 
     st.markdown('<div class="sidebar-card"><div class="sidebar-title">2. Enquadramento PCD / TEA</div></div>', unsafe_allow_html=True)
-    possui_pcd = st.checkbox("Possui deficiência / TEA (LC 142/2013)?", value=True)
+    possui_pcd = st.checkbox("Possui deficiência / TEA (LC 142/2013)?", value=False)
     st.caption("Marque se possui laudo médico de deficiência física, sensorial, intelectual ou TEA.")
 
     with st.expander("🔑 Possui Cupom ou Código VIP?"):
@@ -1824,23 +1645,57 @@ with st.sidebar:
             else:
                 st.error("Código ou cupom inválido.")
 
-    _html_lgpd_side = (
-        '<div class="lgpd-trigger-wrap" tabindex="0">'
-        '<div class="security-badge" style="cursor:pointer;">'
-        '<strong>🔒 Privacidade &amp; Segurança LGPD</strong> '
-        '<span style="font-size:0.72rem; color:#8A6810; font-weight:700;">(ver detalhes)</span><br>'
+    st.markdown(
+        '<div class="security-badge">'
+        '<strong>🔒 Privacidade &amp; Segurança LGPD</strong><br>'
         'Processamento 100% isolado em memória. Nenhum dado pessoal ou PDF fica gravado em disco.'
-        '</div>'
-        + POPUP_SEGURANCA_HTML
-        + '</div>'
+        '</div>',
+        unsafe_allow_html=True,
     )
-    st.markdown(_html_lgpd_side, unsafe_allow_html=True)
 
 modo_pago = acesso_supabase["tem_acesso_completo"] or (st.session_state["plano_ativo"] in ("DOSSIE", "ILIMITADO", "BRINDE"))
 email_logado = acesso_supabase.get("email")
 
+if modo_pago:
+    dias_restantes_plano = (
+        acesso_supabase.get("dias_restantes")
+        or acesso_supabase.get("dias_disponiveis")
+        or acesso_supabase.get("dias")
+    )
+    tipo_acesso_sup = str(acesso_supabase.get("tipo_acesso") or "").upper()
+    if dias_restantes_plano is not None:
+        st.info(f"✅ **Acesso Ativo:** você possui **{dias_restantes_plano} dia(s) disponível(is)** no seu plano. Envie o PDF do CNIS abaixo para liberar os serviços e baixar o Dossiê em PDF e Excel.")
+    elif tipo_acesso_sup in ("PASSE_7D", "PASSE_30D", "ILIMITADO") or st.session_state.get("plano_ativo") == "ILIMITADO":
+        prazo_txt = "7 dias" if tipo_acesso_sup == "PASSE_7D" else ("30 dias" if tipo_acesso_sup == "PASSE_30D" else "ilimitado")
+        st.info(f"✅ **Passe Ativo ({prazo_txt}):** todos os serviços e downloads em PDF e Excel estão liberados para o seu CNIS.")
+    else:
+        st.info("✅ **Dossiê Completo Liberado:** envie o PDF do CNIS abaixo e clique em **'🚀 Executar Auditoria e Gerar Dossiê Completo'** para destravar os serviços e baixar o **PDF + Excel**.")
+
+# 3. BLOCO PRINCIPAL DE UPLOAD LOGO NO TOPO (CONVERSÃO IMEDIATA NO MOBILE)
+st.markdown(
+    '<div class="lgpd-upload-header">'
+    '<span class="lgpd-upload-title">📤 1º Passo: Envie o PDF do seu CNIS (Diagnóstico Grátis)</span>'
+    '<span class="lgpd-pill-trigger">🔒 100% em memória · LGPD</span>'
+    '</div>',
+    unsafe_allow_html=True,
+)
+arquivo_pdf = st.file_uploader("Selecione o arquivo PDF do extrato CNIS baixado do Meu INSS:", type=["pdf"], label_visibility="collapsed")
+
+with st.expander("📌 Não tem o PDF do CNIS agora? Veja como baixar no Meu INSS (1 minuto)", expanded=False):
+    st.markdown("""
+    1. **Acesse o Meu INSS:** Entre no app **Meu INSS** ou em [meu.inss.gov.br](https://meu.inss.gov.br) com sua conta **Gov.br**.
+    2. **Busque o Extrato:** Toque em **"Extratos e Comprovantes"** → **"Extrato de Contribuições (CNIS)"**.
+    3. **Baixe Completo:** Role até o fim, toque em **"Baixar Documento"** e escolha **"Vínculos, Contribuições e Remunerações"**.
+    """)
+
+# Painel compacto de Conta / Perfil no Mobile (abre automaticamente se o usuário clicar para criar conta)
 with st.container(key="menu_celular"):
-    with st.expander("🔐 ENTRAR NA CONTA OU CONFIGURAR PERFIL (SEXO, AMBIENTE, PCD)"):
+    label_menu_mob = (
+        f"👤 Conta conectada ({email_logado}) · Ajustar Perfil"
+        if email_logado
+        else "🔐 Entrar / Criar Conta Grátis (ou configurar Sexo / PCD)"
+    )
+    with st.expander(label_menu_mob, expanded=st.session_state.get("abrir_acesso_mobile", False)):
         acesso_mob = renderizar_painel_acesso(chave_prefixo="mob")
         _renderizar_bloco_esqueci_senha("mob")
         if acesso_mob["tem_acesso_completo"]:
@@ -1860,7 +1715,7 @@ with st.container(key="menu_celular"):
         if sexo_mob != sexo:
             sexo = sexo_mob
 
-        st.markdown("**1. AMBIENTE DE TRABALHO**")
+        st.markdown("**Ambiente de Trabalho**")
         amb_mob = st.radio(
             "Ambiente de Trabalho predominante:",
             options=["Administrativo / Escritório", "Operacional / Área de Risco (Insalubridade/Periculosidade)"],
@@ -1870,11 +1725,10 @@ with st.container(key="menu_celular"):
         )
         ambiente_operacional = (amb_mob == "Operacional / Área de Risco (Insalubridade/Periculosidade)")
 
-        st.markdown("**2. ENQUADRAMENTO PCD / TEA**")
+        st.markdown("**Enquadramento PCD / TEA**")
         possui_pcd = st.checkbox("Possui deficiência / TEA (LC 142/2013)?", value=possui_pcd, key="mob_pcd")
-        st.caption("Marque se possui laudo médico de deficiência física, sensorial, intelectual ou TEA.")
 
-        st.markdown("**🔑 CUPOM OU CÓDIGO VIP**")
+        st.markdown("**🔑 Cupom ou Código VIP**")
         cod_mob = st.text_input("Cupom ou Código VIP:", placeholder="Insira seu cupom aqui...", label_visibility="collapsed", key="mob_cod").strip().upper()
         if st.button("Ativar Código VIP", use_container_width=True, key="mob_btn"):
             if cod_mob in CODIGOS_PASSE_ILIMITADO:
@@ -1896,32 +1750,6 @@ with st.container(key="menu_celular"):
             else:
                 st.error("Código ou cupom inválido.")
 
-if modo_pago:
-    dias_restantes_plano = (
-        acesso_supabase.get("dias_restantes")
-        or acesso_supabase.get("dias_disponiveis")
-        or acesso_supabase.get("dias")
-    )
-    tipo_acesso_sup = str(acesso_supabase.get("tipo_acesso") or "").upper()
-    if dias_restantes_plano is not None:
-        st.info(f"✅ **Acesso Ativo:** você possui **{dias_restantes_plano} dia(s) disponível(is)** no seu plano. Envie o PDF do CNIS abaixo para liberar os serviços e baixar o Dossiê em PDF e Excel.")
-    elif tipo_acesso_sup in ("PASSE_7D", "PASSE_30D", "ILIMITADO") or st.session_state.get("plano_ativo") == "ILIMITADO":
-        prazo_txt = "7 dias" if tipo_acesso_sup == "PASSE_7D" else ("30 dias" if tipo_acesso_sup == "PASSE_30D" else "ilimitado")
-        st.info(f"✅ **Passe Ativo ({prazo_txt}):** todos os serviços e downloads em PDF e Excel estão liberados para o seu CNIS.")
-    else:
-        st.info("✅ **Dossiê Completo Liberado:** envie o PDF do CNIS abaixo e clique em **'🚀 Executar Auditoria e Gerar Dossiê Completo'** para destravar os serviços e baixar o **PDF + Excel**.")
-
-_html_lgpd_upload = (
-    '<div class="lgpd-upload-header">'
-    '<div class="lgpd-trigger-inline" tabindex="0" style="cursor:pointer;">'
-    '<span class="lgpd-upload-title">📤 Envie seu Extrato Oficial (CNIS)</span>'
-    '<span class="lgpd-pill-trigger">🔒 Sigilo LGPD</span>'
-    + POPUP_SEGURANCA_HTML
-    + '</div>'
-    '</div>'
-)
-st.markdown(_html_lgpd_upload, unsafe_allow_html=True)
-arquivo_pdf = st.file_uploader("Selecione ou arraste o arquivo PDF completo baixado do Meu INSS:", type=["pdf"], label_visibility="collapsed")
 preco_avulso_txt = "R$ 9,95 (50% OFF)" if st.session_state["desconto_50"] else "R$ 19,90"
 
 link_avulso_base = LINK_MP_DESCONTO_50 if st.session_state["desconto_50"] else LINK_MP_AVULSO_19
@@ -1930,8 +1758,8 @@ link_7d_atual = obter_url_checkout_plano("PASSE_7D", email_logado, LINK_MP_PASSE
 link_30d_atual = obter_url_checkout_plano("PASSE_30D", email_logado, LINK_MP_PASSE_30D)
 
 if arquivo_pdf is not None:
-    label_btn = "🔍 Gerar Diagnóstico Gratuito (Prévia)" if not modo_pago else "🚀 Executar Auditoria e Gerar Dossiê Completo"
-    if st.button(label_btn, type="primary"):
+    label_btn = "🔍 Analisar Meu CNIS Agora (Prévia Grátis)" if not modo_pago else "🚀 Executar Auditoria e Gerar Dossiê Completo"
+    if st.button(label_btn, type="primary", use_container_width=True):
         with st.spinner("Processando vínculos, cruzando tetos históricos e auditando indicadores..."):
             pdf_em_memoria = io.BytesIO(arquivo_pdf.getvalue())
             excel_bruto_mem = io.BytesIO()
@@ -1976,6 +1804,7 @@ if arquivo_pdf is not None:
 else:
     st.session_state.pop("resultado_auditoria", None)
 
+# 4. RESULTADO DA AUDITORIA (QUANDO O PDF FOI ENVIADO)
 if "resultado_auditoria" in st.session_state:
     res = st.session_state["resultado_auditoria"]
     parecer_texto = res["parecer_texto"]
@@ -2068,7 +1897,7 @@ if "resultado_auditoria" in st.session_state:
 <div class="alert-red-badge">🚨 Alerta Crítico no Extrato CNIS</div>
 <div class="alert-red-title">{titulo_alerta_red}</div>
 <p class="alert-red-text">{corpo_alerta_red}<br><br>Conta conectada: <strong>{email_logado}</strong>. Desbloqueie agora os <strong>6 serviços completos</strong> (tempo exato, datas, indicadores, plano de ação no INSS e PDF + Excel):</p>
-<a href="{link_avulso_atual}" target="_blank" class="alert-red-cta">🔓 Ver Minhas Pendências e Como Corrigir Agora — {preco_avulso_txt}</a>
+<a href="{link_avulso_atual}" target="_blank" class="alert-red-cta">🔓 Liberar Meu Dossiê Completo Agora (Pix/Cartão) — {preco_avulso_txt}</a>
 </div>
 """).strip(), unsafe_allow_html=True)
         else:
@@ -2078,18 +1907,21 @@ if "resultado_auditoria" in st.session_state:
 <div class="alert-red-title">{titulo_alerta_red}</div>
 <p class="alert-red-text">{corpo_alerta_red}</p>
 <p style="margin:0 0 0.85rem 0; font-size:0.84rem; color:#FFFFFF; background:rgba(0,0,0,0.22); padding:0.65rem 0.8rem; border-radius:8px; border:1px solid rgba(254,202,202,0.4);">
-<strong>Para descobrir quais vínculos têm pendência e como resolver antes de pedir ao INSS:</strong><br>
-⬅️ <strong>No computador:</strong> abra a <strong>barra lateral esquerda</strong> em <strong>"🔐 Área do Assinante" → "Criar Conta Grátis"</strong>.<br>
-📱 <strong>No celular:</strong> abra o menu <strong>"🔐 ENTRAR NA CONTA OU CONFIGURAR PERFIL"</strong> acima e clique em <strong>"Criar Conta Grátis"</strong>.
+<strong>Passo rápido para desbloquear suas pendências e valores:</strong><br>
+1. Crie sua conta grátis (só e-mail e senha).<br>
+2. Escolha o <strong>Dossiê Avulso ({preco_avulso_txt})</strong> ou Passe e pague via <strong>Pix ou Cartão</strong>.
 </p>
 </div>
 """).strip(), unsafe_allow_html=True)
+            if st.button("🔐 Criar Conta Grátis Agora para Liberar o Dossiê", type="primary", use_container_width=True, key="btn_abrir_conta_alerta"):
+                st.session_state["abrir_acesso_mobile"] = True
+                st.rerun()
 
         st.markdown("### 🏢 Vínculos Identificados no seu CNIS (Prévia)")
         st.caption(
-            "Para sua proteção e transparência, mostramos apenas o primeiro nome de cada empregador localizado. "
+            "Mostramos apenas o primeiro nome de cada empregador localizado. "
             "Datas de admissão e demissão, dias totais, dias pré-reforma, potencial especial, status da auditoria e indicadores "
-            "são exibidos após o cadastro e a compra do Dossiê Avulso ou de um dos Planos."
+            "são exibidos após o cadastro e a liberação do Dossiê ou Plano."
         )
         for idx_emp, nome_curto in enumerate(nomes_empresas_previa, start=1):
             st.markdown(f"- **{idx_emp}. {nome_curto}** — *Dados completos bloqueados (libere no dossiê ou plano)*")
@@ -2099,7 +1931,7 @@ if "resultado_auditoria" in st.session_state:
         msg_bloqueio_servico = (
             f"🔒 Conteúdo bloqueado nesta prévia. Para visualizar esta análise completa — incluindo tempo exato de contribuição, "
             f"datas de admissão/demissão, dias totais, dias pré-reforma, potencial especial, status da auditoria, indicadores "
-            f"e downloads em PDF + Excel — é necessário efetuar o cadastro na **Área do Assinante** e adquirir o "
+            f"e downloads em PDF + Excel — efetue o cadastro gratuito e adquira o "
             f"**Dossiê Avulso ({preco_avulso_txt})** ou um dos **Planos (Passe 7 Dias ou Passe 30 Dias)**."
         )
 
@@ -2118,12 +1950,12 @@ if "resultado_auditoria" in st.session_state:
                 st.error(
                     f"🚨 **ATENÇÃO: {qtd_alertas} pendência(s) encontrada(s) nos seus vínculos!** "
                     "O detalhamento de cada vínculo com erro, datas de admissão/demissão, indicadores ocultos do INSS e o plano de ação "
-                    f"para regularizar estão bloqueados. Cadastre-se na **Área do Assinante** e adquira o **Dossiê Avulso ({preco_avulso_txt})** ou um dos **Planos** para visualizar."
+                    f"para regularizar estão bloqueados. Crie sua conta gratuita e adquira o **Dossiê Avulso ({preco_avulso_txt})** ou um dos **Planos**."
                 )
             else:
                 st.info(msg_bloqueio_servico)
         with tab2:
-            st.info(f"🔒 Tempo de contribuição estimado na prévia: **{faixa_tempo_previa}**. Para saber o total exato em anos, meses e dias e o detalhamento pré/pós-reforma, efetue o cadastro e compre o Dossiê Avulso ou um dos Planos.")
+            st.info(f"🔒 Tempo de contribuição estimado na prévia: **{faixa_tempo_previa}**. Para saber o total exato em anos, meses e dias e o detalhamento pré/pós-reforma, crie sua conta e libere o Dossiê Avulso ou um dos Planos.")
         with tab3:
             st.info(msg_bloqueio_servico)
         with tab4:
@@ -2215,9 +2047,8 @@ if "resultado_auditoria" in st.session_state:
                 f"(Tempo Líquido: {tempo_card} | Potencial PCD: {rmi_pcd}) "
                 f"e gostaria de agendar uma análise com o escritório parceiro."
             )
-            params_whats = urllib.parse.urlencode({"phone": "5521968807955", "text": texto_bruto})
-            dominio_wa = "web." + "whatsapp" + ".com"
-            link_whats = f"https://{dominio_wa}/send?{params_whats}"
+            params_whats = urllib.parse.urlencode({"text": texto_bruto})
+            link_whats = f"https://wa.me/{WHATSAPP_NUMERO}?{params_whats}"
 
             st.link_button(
                 label="⚖️ Enviar para Escritório Parceiro",
@@ -2225,28 +2056,22 @@ if "resultado_auditoria" in st.session_state:
                 use_container_width=True,
             )
 
-if not email_logado and st.session_state["aviso_cadastro_obrigatorio"]:
-    st.warning(
-        "🔐 **Cadastre-se primeiro antes de ir para o pagamento:** "
-        "no computador, abra a **barra lateral esquerda** em **'🔐 Área do Assinante' → 'Criar Conta Grátis'**. "
-        "No celular, abra o menu **'🔐 ENTRAR NA CONTA OU CONFIGURAR PERFIL'** e clique em **'Criar Conta Grátis'**."
-    )
-
+# 5. PLANOS E VALORES (SEM POP-UPS :HOVER TRAVANDO O TOQUE NO CELULAR)
 if email_logado:
     cta_avulso_html = f'<a href="{link_avulso_atual}" target="_blank" class="plan-cta cta-outline">⚡ Liberar Dossiê (Pix ou Cartão)</a>'
     cta_passes_html = f'<a href="{link_7d_atual}" target="_blank" class="plan-cta cta-gold">⚡ Passe 7 Dias — R$ 39,90 (Pix/Cartão)</a><a href="{link_30d_atual}" target="_blank" class="plan-cta cta-gold-outline">👑 Passe 30 Dias — R$ 69,90 (Pix/Cartão)</a>'
 else:
-    cta_avulso_html = '<a href="#topo-pagina" class="plan-cta cta-outline">🔐 Cadastre-se na Área do Assinante Primeiro</a>'
-    cta_passes_html = '<a href="#topo-pagina" class="plan-cta cta-gold">🔐 Cadastre-se na Área do Assinante Primeiro</a>'
+    cta_avulso_html = '<a href="?abrir_conta=1#topo-pagina" target="_self" class="plan-cta cta-outline">🔐 Criar Conta Grátis para Pagar</a>'
+    cta_passes_html = '<a href="?abrir_conta=1#topo-pagina" target="_self" class="plan-cta cta-gold">🔐 Criar Conta Grátis para Pagar</a>'
 
 st.markdown(f"""
-<div style="font-size: 1.05rem; font-weight: 700; color: #0F293A; margin-top: 0.8rem;">💎 Escolha o Plano Ideal (Liberação Automática via Pix ou Cartão)</div>
+<div style="font-size: 1.05rem; font-weight: 700; color: #0F293A; margin-top: 0.9rem;">💎 Escolha o Plano Ideal (Liberação Automática via Pix ou Cartão)</div>
 <div class="pricing-grid">
-    <div class="plan-card dossie-trigger-card" tabindex="0">
+    <div class="plan-card">
         <div>
             <div class="plan-top"><span class="plan-name" style="color:#0F293A;">Diagnóstico Inicial</span></div>
             <div class="plan-price" style="color:#0F293A;">Grátis <span>/ prévia</span></div>
-            <div class="dossie-pill-hint">✦ Veja o que o Dossiê destrava</div>
+            <div class="dossie-pill-hint">✦ Teste antes com seu PDF</div>
             <ul class="plan-list" style="color:#334155;">
                 <li>✅ Faixa estimada de tempo e 1º nome das empresas</li>
                 <li>✅ Contagem de vínculos e alertas detectados</li>
@@ -2254,30 +2079,28 @@ st.markdown(f"""
             </ul>
         </div>
         <div style="text-align:center; font-size:0.78rem; color:#64748B; font-weight:600; padding:0.45rem; background:#F1F5F9; border-radius:6px;">Ativo — Envie seu PDF acima</div>
-        {POPUP_DOSSIE_HTML}
     </div>
-    <div class="plan-card dossie-trigger-card" tabindex="0">
+    <div class="plan-card">
         <div>
             <div class="plan-top"><span class="plan-name" style="color:#0F293A;">Dossiê Completo Avulso</span></div>
             <div class="plan-price" style="color:#0F293A;">{preco_avulso_txt} <span>/ único</span></div>
             <div class="dossie-pill-hint">✦ Raio-X completo antes do pedido</div>
             <ul class="plan-list" style="color:#334155;">
-                <li>✅ Plano de ação (como corrigir erros)</li>
+                <li>✅ Plano de ação (como corrigir erros no Meu INSS)</li>
                 <li>✅ Cálculo RMI (1994–2026), Especial e PCD</li>
                 <li>✅ Download PDF Executivo + Planilha Excel</li>
             </ul>
         </div>
         {cta_avulso_html}
-        {POPUP_DOSSIE_HTML}
     </div>
-    <div class="plan-card featured dossie-trigger-card" tabindex="0">
+    <div class="plan-card featured">
         <div>
             <div class="plan-top">
                 <span class="plan-name">Passe Ilimitado</span>
                 <span class="plan-badge">Mais Escolhido</span>
             </div>
             <div class="plan-price" style="color:#F3D06B;">R$ 39,90 <span>/ 7d ou R$ 69,90 / 30d</span></div>
-            <div class="dossie-pill-hint">✦ Raio-X completo antes do pedido</div>
+            <div class="dossie-pill-hint">✦ Simulações ilimitadas</div>
             <ul class="plan-list" style="color:#E2E8F0;">
                 <li>✅ <strong>Simulações e PDFs/Excel ilimitados</strong></li>
                 <li>✅ Teste cenários (PCD, Especial, futuro)</li>
@@ -2287,75 +2110,67 @@ st.markdown(f"""
         <div>
             {cta_passes_html}
         </div>
-        {POPUP_DOSSIE_HTML}
     </div>
 </div>
 <div style="background-color:#EFF6FF; border:1px solid #BFDBFE; border-left:4px solid #0F293A; color:#0F293A; padding:0.65rem 0.9rem; border-radius:8px; font-size:0.83rem; margin-bottom:0.8rem;">
-    💡 <strong>Como funciona a liberação automática (prazo de compensação de até 1 hora):</strong> Crie sua conta gratuita em <strong>"🔐 Área do Assinante"</strong> (na barra lateral esquerda no computador ou em <strong>"🔐 ENTRAR NA CONTA OU CONFIGURAR PERFIL"</strong> no celular) antes de pagar e conclua o Pix ou Cartão no Mercado Pago. A confirmação bancária do Mercado Pago é automática e pode levar <strong>até 1 hora</strong> (geralmente ocorre em poucos minutos) — basta clicar em <strong>"🔄 Atualizar"</strong> na Área do Assinante para conferir o saldo.
-</div>
-<div style="font-size: 1.05rem; font-weight: 700; color: #0F293A; margin-top: 0.4rem;">📋 O que está incluso no seu Dossiê Completo de Auditoria (6 Módulos + Simulador de Regras):</div>
-<div class="feature-grid">
-    <div class="feature-card">
-        <div class="feature-title">📄 1. Parecer Executivo</div>
-        <p class="feature-desc">Diagnóstico jurídico-técnico com riscos, pendências críticas e plano de ação no Meu INSS.</p>
-    </div>
-    <div class="feature-card">
-        <div class="feature-title">📋 2. Auditoria de Vínculos</div>
-        <p class="feature-desc">Varredura de indicadores ocultos do INSS, faltas de baixa e guias concomitantes.</p>
-    </div>
-    <div class="feature-card">
-        <div class="feature-title">⏱️ 3. Tempo & Modalidades</div>
-        <p class="feature-desc">Tempo líquido exato e simulação de <strong>Pontos, Idade Progressiva e Aposentadoria por Idade</strong>.</p>
-    </div>
-    <div class="feature-card">
-        <div class="feature-title">🏭 4. Especial (Risco)</div>
-        <p class="feature-desc">Identifica períodos operacionais até 2019 (fator 1.4 H / 1.2 M) e orienta PPP/GILRAT.</p>
-    </div>
-    <div class="feature-card">
-        <div class="feature-title">♿ 5. Enquadramento PCD</div>
-        <p class="feature-desc">Simula LC 142/2013 (incl. TEA Nível 1) nos graus grave, moderado e leve sem idade mínima.</p>
-    </div>
-    <div class="feature-card">
-        <div class="feature-title">💰 6. Memória Financeira</div>
-        <p class="feature-desc">Atualiza salários desde 07/1994 e compara Regra Geral vs. 80% maiores na Regra PCD.</p>
-    </div>
+    💡 <strong>Liberação automática:</strong> Crie sua conta gratuita antes de pagar e conclua o Pix ou Cartão no Mercado Pago. A confirmação é automática (geralmente em poucos minutos, prazo máximo bancário de 1 hora) — clique em <strong>"🔄 Atualizar"</strong> na sua conta para conferir o saldo.
 </div>
 """, unsafe_allow_html=True)
 
-if not email_logado:
-    if st.button("ℹ️ Onde faço meu cadastro antes de pagar?", key="btn_onde_cadastrar"):
-        st.session_state["aviso_cadastro_obrigatorio"] = True
-        st.rerun()
+# 6. DETALHES TÉCNICOS E DIFERENCIAL EM EXPANDER NO CELULAR (MANTÉM PÁGINA ENXUTA)
+with st.expander("📋 O que está incluso nos 6 Módulos do Dossiê e por que não usar ChatGPT?", expanded=False):
+    st.markdown("""
+    <div style="background:#FFFDF5; border:1px solid #C59B27; border-left:4px solid #0F293A; border-radius:8px; padding:0.7rem 0.9rem; margin-bottom:0.75rem; font-size:0.84rem; color:#0F293A; line-height:1.45;">
+        <strong>🛡️ Por que não usar ChatGPT ou IAs genéricas para ler seu CNIS?</strong><br>
+        Ferramentas genéricas de texto costumam errar datas, ignorar indicadores ocultos do INSS (como <em>PREC-MENOR-MIN</em>, <em>IEAN</em> e <em>PEXT</em>) e somar períodos concomitantes de forma incorreta. Aqui, cada vínculo e remuneração passa por <strong>regras determinísticas da legislação previdenciária</strong> com sigilo total (LGPD).
+    </div>
+    <div class="feature-grid">
+        <div class="feature-card">
+            <div class="feature-title">📄 1. Parecer Executivo</div>
+            <p class="feature-desc">Diagnóstico jurídico-técnico com riscos, pendências críticas e plano de ação no Meu INSS.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-title">📋 2. Auditoria de Vínculos</div>
+            <p class="feature-desc">Varredura de indicadores ocultos do INSS, faltas de baixa e guias concomitantes.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-title">⏱️ 3. Tempo & Modalidades</div>
+            <p class="feature-desc">Tempo líquido exato e simulação de <strong>Pontos, Idade Progressiva e Aposentadoria por Idade</strong>.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-title">🏭 4. Especial (Risco)</div>
+            <p class="feature-desc">Identifica períodos operacionais até 2019 (fator 1.4 H / 1.2 M) e orienta PPP/GILRAT.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-title">♿ 5. Enquadramento PCD</div>
+            <p class="feature-desc">Simula LC 142/2013 (incl. TEA Nível 1) nos graus grave, moderado e leve sem idade mínima.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-title">💰 6. Memória Financeira</div>
+            <p class="feature-desc">Atualiza salários desde 07/1994 e compara Regra Geral vs. 80% maiores na Regra PCD.</p>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
-st.markdown('<h3 style="text-align: center; color: #0F293A; margin-top: 2rem; margin-bottom: 1rem;">❓ Perguntas Frequentes</h3>', unsafe_allow_html=True)
+# 7. PERGUNTAS FREQUENTES (FECHADAS POR PADRÃO PARA NÃO POLUIR O CELULAR)
+with st.expander("❓ Perguntas Frequentes (Dúvidas sobre CNIS, PCD, LGPD e Planos)", expanded=False):
+    st.markdown("""
+    **Por que auditar o CNIS antes de pedir a aposentadoria?**
+    Evita indeferimentos, exigências demoradas no INSS e perda de tempo de contribuição ou salários menores que o devido.
 
-_, col_faq, _ = st.columns([1, 2.2, 1])
+    **Qual a diferença entre Cálculo e Planejamento Previdenciário?**
+    O cálculo apura seu tempo líquido e o valor estimado do benefício desde julho de 1994. O planejamento compara todas as modalidades aplicáveis ao seu perfil (**Pontos, Idade Progressiva, Idade, Especial/PPP e PCD pela LC 142/2013**).
 
-with col_faq:
-    with st.expander("Por que é tão importante entender o seu CNIS e ajustar possíveis problemas antes de entrar com o pedido de aposentadoria?", expanded=True):
-        st.markdown("Obter acesso aos detalhes do seu CNIS e realizar uma auditoria prévia antes de dar entrada na aposentadoria é crucial para evitar dor de cabeça, indeferimentos ou perda de tempo de contribuição em um momento em que você quer descansar. Dependendo do caso, os relatórios da **Inteligência Previdenciária & Auditoria** entregam o diagnóstico técnico completo por uma fração do custo de uma consulta particular.")
+    **Tenho diagnóstico de TEA (Autismo) ou outra deficiência. O sistema calcula a regra PCD?**
+    Sim. Ao marcar **"Possui deficiência / TEA (LC 142/2013)"**, o sistema simula os graus leve (como TEA Nível 1), moderado e grave sem idade mínima e calcula 100% da média dos 80% maiores salários.
 
-    with st.expander("Qual é a diferença entre Cálculo Previdenciário e Planejamento Previdenciário?"):
-        st.markdown("O **Cálculo Previdenciário** é voltado à apuração do tempo líquido e do valor estimado do benefício a partir dos seus salários desde julho de 1994. Já o **Planejamento Previdenciário** compara todas as modalidades aplicáveis ao seu perfil (**Regra dos Pontos, Idade Mínima Progressiva, Aposentadoria por Idade, Aposentadoria Especial/PPP e Aposentadoria PCD pela LC 142/2013**), mostrando o tempo estimado, o valor projetado e o que falta em cada regra.")
-
-    with st.expander("Onde encontro essas funcionalidades?"):
-        st.markdown("Basta enviar o PDF do seu CNIS no quadro de envio acima. Você pode escolher o **Dossiê Completo Avulso** (para analisar 1 extrato com downloads em PDF e Excel) ou os **Passes Ilimitados de 7 dias ou 30 dias** para realizar simulações distintas conforme a sua situação.")
-
-    with st.expander("Preciso ter o CNIS para começar?"):
-        st.markdown("Sim, esse é o único documento necessário (**CNIS em PDF** — [saiba como emitir gratuitamente no Meu INSS clicando aqui](#topo-pagina)) para entregar uma análise detalhada, explicando ponto a ponto o que você precisa fazer para seguir com o processo de aposentadoria.")
-
-    with st.expander("Posso obter uma demonstração gratuita para entender como o serviço funciona?"):
-        st.markdown("Sim! Basta enviar seu PDF normalmente sem código de ativação — o sistema executa o **Diagnóstico Inicial (Grátis)**, calculando seu tempo líquido e apontando se há alertas nos seus vínculos.")
-
-    with st.expander("Tenho diagnóstico de TEA (Autismo) ou outra deficiência. O sistema calcula a regra PCD?"):
-        st.markdown("Sim. Ao marcar a opção **\"Enquadramento PCD / TEA (LC 142/2013)\"** na barra lateral, o sistema simula o tempo exigido para deficiência leve (como TEA Nível 1), moderada e grave — sem idade mínima — e calcula a média dos 80% maiores salários (100% da média).")
-
-    with st.expander("Meus dados pessoais e meu extrato CNIS estão seguros (LGPD)?"):
-        st.markdown("Sim. O processamento ocorre de forma isolada e 100% em memória apenas durante a leitura do ficheiro. Nenhum PDF enviado fica gravado no disco do servidor, em total conformidade com a Lei Geral de Proteção de Dados (LGPD).")
+    **Meus dados pessoais e meu CNIS estão seguros (LGPD)?**
+    Sim. O processamento ocorre 100% em memória apenas durante a leitura. Nenhum PDF enviado fica gravado no disco do servidor.
+    """)
 
 st.markdown(
     """
-<div style="text-align:center; color:#475569; font-size:0.82rem; margin:2rem auto 4.5rem auto; padding:1.25rem 1rem 0.5rem 1rem; max-width:860px; border-top:1px solid #CBD5E1; line-height:1.6;">
+<div style="text-align:center; color:#475569; font-size:0.82rem; margin:1.8rem auto 4.5rem auto; padding:1.1rem 1rem 0.5rem 1rem; max-width:860px; border-top:1px solid #CBD5E1; line-height:1.6;">
     <div style="color:#0F293A; font-weight:700; font-size:0.86rem; margin-bottom:2px;">
         Inteligência Previdenciária & Auditoria · Idealizado e desenvolvido por Neivaldo Barbosa de Sá
     </div>
@@ -2449,75 +2264,16 @@ if st.query_params.get("abrir_ia") == "1":
     st.session_state["gaveta_ia_aberta"] = True
     st.rerun()
 
-assunto_suporte = urllib.parse.quote("Suporte Técnico - Inteligência Previdenciária & Auditoria")
-corpo_suporte = urllib.parse.quote("Olá! Preciso de suporte técnico no site Inteligência Previdenciária & Auditoria.")
-params_sup = urllib.parse.urlencode({"phone": "5521968807955", "text": "Olá! Preciso de suporte técnico no site Inteligência Previdenciária & Auditoria."})
-dominio_sup = "web." + "whatsapp" + ".com"
-whats_suporte = f"https://{dominio_sup}/send?{params_sup}"
+params_sup = urllib.parse.urlencode({"text": "Olá! Preciso de suporte técnico no site Inteligência Previdenciária & Auditoria."})
+whats_suporte = f"https://wa.me/{WHATSAPP_NUMERO}?{params_sup}"
 
 st.markdown(f"""
-<style>
-    .support-wrapper {{
-        position: relative;
-        display: inline-block;
-    }}
-    .support-menu {{
-        display: none;
-        position: absolute;
-        bottom: 48px;
-        right: 0;
-        background: #0F293A;
-        border: 1.5px solid #C59B27;
-        border-radius: 12px;
-        padding: 10px;
-        width: 245px;
-        box-shadow: 0 8px 20px rgba(0,0,0,0.35);
-        z-index: 10000;
-    }}
-    .support-wrapper:hover .support-menu,
-    .support-wrapper:focus-within .support-menu {{
-        display: block;
-    }}
-    .support-item {{
-        display: block;
-        padding: 8px 10px;
-        margin-bottom: 6px;
-        border-radius: 8px;
-        font-size: 0.82rem;
-        font-weight: 700;
-        text-decoration: none !important;
-        text-align: center;
-    }}
-    .sup-wa {{ background: #25D366; color: #FFFFFF !important; }}
-    .sup-mail {{ background: #C59B27; color: #0F293A !important; }}
-    .sup-tip {{
-        background: rgba(255,255,255,0.08);
-        color: #E2E8F0;
-        font-size: 0.74rem;
-        padding: 7px 9px;
-        border-radius: 8px;
-        border-left: 3px solid #C59B27;
-        line-height: 1.35;
-    }}
-</style>
-
 <div class="floating-container">
     <a href="?abrir_ia=1" target="_self" class="float-btn float-gemini">
-        <span>✦ Dúvidas INSS (Gemini)</span>
+        <span>✦ Dúvidas INSS</span>
     </a>
-    <div class="support-wrapper" tabindex="0">
-        <div class="support-menu">
-            <a href="{whats_suporte}" target="_blank" rel="noopener noreferrer" class="support-item sup-wa">💬 Suporte via WhatsApp</a>
-            <a href="mailto:{EMAIL_SUPORTE}?subject={assunto_suporte}&body={corpo_suporte}" class="support-item sup-mail">✉️ Suporte via E-mail</a>
-            <div class="sup-tip">
-                <strong>💡 Dica de Entrega:</strong><br>
-                Se o navegador corporativo bloquear o WhatsApp, use o e-mail ou salve o número: <strong>+55 21 96880-7955</strong>.
-            </div>
-        </div>
-        <div class="float-btn float-support" style="cursor:pointer;">
-            <span>🛠️ Suporte Técnico</span>
-            <span style="background:#0F293A; color:#F3D06B; border-radius:50%; width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; font-size:0.75rem; margin-left:4px;" title="Opções de contato e ajuda na entrega">💡</span>
-        </div>
-    </div>
+    <a href="{whats_suporte}" target="_blank" rel="noopener noreferrer" class="float-btn float-support">
+        <span>💬 WhatsApp Suporte</span>
+    </a>
 </div>
 """, unsafe_allow_html=True)
