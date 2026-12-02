@@ -778,22 +778,6 @@ def _tentar_resgatar_cupom_unico_supabase(codigo: str, email_usuario: str | None
     except Exception as e:
         return False, f"Erro ao validar cupom: {e}"
 
-<Steps>
-  <Step subtitle="Topo do app.py" title="Atualize os imports de supabase e auth_supabase">
-    Adicione `from supabase import create_client, Client` e inclua `_obter_credenciais_supabase` no import de `auth_supabase` no topo do `app.py`[cite: 3, 4].
-    *Verification:* O `app.py` carrega sem `ImportError` ou `NameError` para `create_client`, `Client` e `_obter_credenciais_supabase`.
-  
-</Step>
-  <Step subtitle="Antes de _tentar_resgatar_cupom_unico_supabase" title="Cole _get_supabase_admin() e ajuste _tentar_resgatar_cupom_unico_supabase">
-    Cole `def _get_supabase_admin()` logo antes de `def _tentar_resgatar_cupom_unico_supabase` e deixe `client = _get_supabase_admin()` dentro desta última[cite: 5].
-    *Verification:* O arquivo salva sem erro de indentação ou sintaxe Python.
-  </Step>
-  <Step subtitle="Tela do site" title="Teste o CUPOM-JUCI com uma conta logada">
-    Com a conta nova conectada, digite `CUPOM-JUCI` em **Possui Cupom ou Código VIP?** e clique em **Ativar Código**[cite: 5, 6].
-    *Verification:* O erro `42501` deixa de aparecer e o cupom libera o dossiê na conta[cite: 6].
-  </Step>
-</Steps>
-
 def _tentar_resgatar_cupom_unico_supabase(codigo: str, email_usuario: str | None) -> tuple[bool, str]:
     if not email_usuario:
         return False, "Crie sua conta gratuita ou faça login antes de ativar um cupom."
