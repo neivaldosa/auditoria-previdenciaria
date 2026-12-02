@@ -256,7 +256,9 @@ def _exibir_botoes_checkout(email_usuario: str):
 
 def registrar_uso_credito_avulso(acesso: dict):
     """Desconta 1 crédito avulso quando o utilizador gera um Dossiê Avulso."""
-    if acesso.get("tipo_acesso") == "AVULSO" and not st.session_state.get("credito_consumido_nesta_sessao"):
+    eh_avulso = acesso.get("tipo_acesso") == "AVULSO"
+    eh_brinde_sessao = st.session_state.get("plano_ativo") == "BRINDE"
+    if (eh_avulso or eh_brinde_sessao) and not st.session_state.get("credito_consumido_nesta_sessao"):
         session = st.session_state.get("user_session")
         acc_sess, _ = _extrair_tokens_sessao(session)
         if acc_sess:
@@ -264,9 +266,8 @@ def registrar_uso_credito_avulso(acesso: dict):
                 supabase = get_supabase(acc_sess)
                 supabase.rpc("consumir_credito_avulso").execute()
                 st.session_state["credito_consumido_nesta_sessao"] = True
-            except Exception:
-                pass
-
+            except Exception as e:
+                st.toast(f"Aviso ao consumir crédito: {e}")
 
 def enviar_email_recuperacao(email: str, redirect_url: str):
     """Envia o e-mail de redefinição de senha com o código {{ .Token }}."""
