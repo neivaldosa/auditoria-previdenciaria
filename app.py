@@ -1027,20 +1027,26 @@ st.markdown("""
     }
     [data-testid="stFileUploader"] section {
         background: linear-gradient(180deg, #FFFDF5 0%, #FFF8E1 100%);
-        border: 2.5px dashed #C59B27;
-        border-radius: 12px;
-        padding: 1rem 1.25rem;
-        box-shadow: 0 4px 14px rgba(197, 155, 39, 0.16);
+        border: 4px dashed #C59B27 !important;
+        border-radius: 14px;
+        padding: 1.15rem 1.35rem;
+        box-shadow: 0 6px 18px rgba(197, 155, 39, 0.24);
         overflow: hidden;
     }
     [data-testid="stFileUploader"] button {
         background-color: #C59B27 !important;
         color: #0F293A !important;
-        border: 1.5px solid #0F293A !important;
+        border: 3px solid #0F293A !important;
         font-weight: 800 !important;
-        padding: 0.55rem 1.3rem !important;
-        border-radius: 8px !important;
-        box-shadow: 0 3px 8px rgba(15, 41, 58, 0.18);
+        font-size: 1rem !important;
+        padding: 0.65rem 1.5rem !important;
+        border-radius: 10px !important;
+        box-shadow: 0 4px 10px rgba(15, 41, 58, 0.22);
+    }
+    [data-testid="stFileUploader"] button:hover {
+        background-color: #D4AA32 !important;
+        border: 3px solid #0F293A !important;
+        transform: translateY(-1px);
     }
     [data-testid="stFileUploader"] small {
         white-space: nowrap;
