@@ -202,6 +202,117 @@ def aplicar_logo_todas_abas_excel(buffer_excel):
     return saida_final.getvalue()
 
 
+ROTULOS_COLUNAS_DOSSIE = {
+    "Seq": "Seq.",
+    "Nome_Empresa": "Nome da Empresa",
+    "CNPJ_Codigo": "CNPJ / Código",
+    "Tipo_Filiacao": "Tipo de Filiação",
+    "Data_Admissao": "Data de Admissão",
+    "Data_Fim": "Data de Saída",
+    "Data_Demissao": "Data de Saída",
+    "Ultima_Remuneracao": "Última Remuneração",
+    "Ultima_Remun": "Última Remuneração",
+    "Dias_Brutos": "Dias Brutos",
+    "Dias_Totais": "Dias Totais",
+    "Dias_Liquidos": "Dias Líquidos",
+    "Dias_Pre_Reforma_2019": "Dias Pré-Reforma (2019)",
+    "Periodo_Concomitante": "Período Concomitante",
+    "Potencial_Especial": "Potencial Especial",
+    "Status_Auditoria": "Status da Auditoria",
+    "Plano_Acao_INSS": "Plano de Ação no INSS",
+    "Modalidade": "Modalidade",
+    "Tempo_Exigido": "Tempo Exigido",
+    "Tempo_Faltante": "Tempo Faltante",
+    "Falta_Hoje_Tempo_Comum": "Falta Hoje (Tempo Comum)",
+    "Falta_Hoje_Com_Bonus_PPP": "Falta Hoje (Com Bônus PPP)",
+    "Criterio_Legal": "Critério Legal",
+    "Situacao_Atual": "Situação Atual",
+    "Observacao_Tecnica": "Observação Técnica",
+    "Metrica_Financeira": "Métrica Financeira",
+    "Valor_Estimado": "Valor Estimado",
+    "Empresa": "Empresa",
+    "Periodo": "Período",
+    "Dias_Ate_13_11_2019": "Dias até 13/11/2019",
+    "Fator_Conversao": "Fator de Conversão",
+    "Dias_Extras_Ganhos_Com_PPP": "Dias Extras (PPP)",
+    "Auditoria_Recolhimento_Risco_GILRAT": "Auditoria GILRAT / Risco",
+    "--- SIMULAÇÕES POR MODALIDADE DE APOSENTADORIA ---": "Simulação por Modalidade",
+    "Unnamed: 5": "Base Legal",
+    "Unnamed: 6": "Projeção de Tempo",
+    "Unnamed: 7": "Valor Estimado (RMI)",
+}
+
+
+def _formatar_nome_coluna_dossie(col: str) -> str:
+    chave = str(col).strip()
+    if chave in ROTULOS_COLUNAS_DOSSIE:
+        return ROTULOS_COLUNAS_DOSSIE[chave]
+    if chave.startswith("Unnamed:"):
+        return "Detalhe"
+    return chave.replace("_", " ")
+
+
+def _renderizar_tabela_dossie(df: pd.DataFrame, titulo_secao: str, subtitulo_secao: str):
+    if df is None or df.empty:
+        st.info("Nenhum registro encontrado para esta seção.")
+        return
+
+    df_limpo = df.copy()
+    df_limpo = df_limpo.dropna(how="all")
+    df_limpo.columns = [_formatar_nome_coluna_dossie(c) for c in df_limpo.columns]
+
+    def _estilizar_linha(row):
+        texto_linha = " ".join(str(v) for v in row.values if pd.notna(v)).upper()
+        if any(p in texto_linha for p in ["ERRO CRÍTICO", "ERRO", "PENDÊNCIA", "PENDENCIA", "ATENÇÃO", "ATENCAO"]):
+            bg = "#FEF2F2"
+            fg = "#991B1B"
+        elif "VÍNCULO ATIVO" in texto_linha or "VINCULO ATIVO" in texto_linha or "INFO:" in texto_linha:
+            bg = "#FFFDF5"
+            fg = "#78550A"
+        else:
+            bg = "#FFFFFF" if row.name % 2 == 0 else "#FCFBF7"
+            fg = "#1E293B"
+        return [f"background-color: {bg}; color: {fg}; border-color: #E8DEC0;" for _ in row]
+
+    styler = (
+        df_limpo.style
+        .apply(_estilizar_linha, axis=1)
+        .set_table_styles([
+            {
+                "selector": "th",
+                "props": [
+                    ("background-color", "#F8F1DC"),
+                    ("color", "#3A2C0A"),
+                    ("font-weight", "700"),
+                    ("border-bottom", "2px solid #C59B27"),
+                    ("border-right", "1px solid #E8DEC0"),
+                    ("text-align", "left"),
+                    ("padding", "8px 10px"),
+                    ("font-size", "0.84rem"),
+                ],
+            },
+            {
+                "selector": "td",
+                "props": [
+                    ("padding", "7px 10px"),
+                    ("font-size", "0.83rem"),
+                    ("line-height", "1.35"),
+                ],
+            },
+        ])
+    )
+
+    st.markdown(
+        f'<div style="background:#FFFDF5; border:1px solid #E5D39B; border-left:4px solid #C59B27; '
+        f'border-radius:8px; padding:0.65rem 0.9rem; margin:0.45rem 0 0.65rem 0;">'
+        f'<div style="font-size:0.92rem; font-weight:700; color:#3A2C0A;">{titulo_secao}</div>'
+        f'<div style="font-size:0.79rem; color:#57534E; margin-top:2px;">{subtitulo_secao}</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+    st.dataframe(styler, use_container_width=True, hide_index=True)
+
+
 def _primeiro_nome_empresa(nome_empresa: str) -> str:
     if not nome_empresa:
         return "Vínculo identificado"
@@ -975,7 +1086,7 @@ st.markdown("""
         border-radius: 10px;
         border-bottom: 3px solid #C59B27;
         color: #FFFFFF;
-        margin-bottom: 0.8rem;
+        margin-bottom: 0.7rem;
         box-shadow: 0 6px 18px -5px rgba(15, 41, 58, 0.15);
         display: flex;
         align-items: flex-start;
@@ -996,9 +1107,9 @@ st.markdown("""
         border: 1px solid rgba(197, 155, 39, 0.4);
     }
     .hero-title {
-        font-size: 1.45rem;
+        font-size: 1.4rem;
         font-weight: 700;
-        margin: 0 0 0.2rem 0;
+        margin: 0 0 0.25rem 0;
         letter-spacing: -0.4px;
         line-height: 1.25;
         overflow-wrap: break-word;
@@ -1008,9 +1119,35 @@ st.markdown("""
         font-size: 0.88rem;
         color: #CBD5E1;
         margin: 0;
-        line-height: 1.4;
+        line-height: 1.42;
         overflow-wrap: break-word;
         word-break: normal;
+    }
+    .intro-didatica-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.65rem;
+        margin: 0 0 0.85rem 0;
+    }
+    .intro-didatica-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-left: 4px solid #C59B27;
+        border-radius: 9px;
+        padding: 0.65rem 0.85rem;
+        box-shadow: 0 2px 6px rgba(15, 41, 58, 0.04);
+    }
+    .intro-didatica-title {
+        font-size: 0.84rem;
+        font-weight: 800;
+        color: #0F293A;
+        margin-bottom: 0.2rem;
+    }
+    .intro-didatica-text {
+        font-size: 0.78rem;
+        color: #475569;
+        line-height: 1.38;
+        margin: 0;
     }
     [data-testid="stExpander"] {
         background: linear-gradient(90deg, #FFFDF5 0%, #FFFFFF 100%);
@@ -1534,11 +1671,12 @@ st.markdown("""
             padding: 0.5rem 0.75rem !important;
             line-height: 1.3 !important;
         }
+        .intro-didatica-grid,
         .pricing-grid,
         .feature-grid,
         .apos-grid {
             grid-template-columns: 1fr !important;
-            gap: 0.7rem !important;
+            gap: 0.6rem !important;
         }
         .metric-card {
             padding: 0.85rem 0.95rem !important;
@@ -1595,14 +1733,28 @@ _img_hero_html = (
     if _logo_b64 else ""
 )
 
-# 1. HERO COMPACTO (ACIMA DA DOBRA NO CELULAR E COMPLETO NO PC)
+# 1. HERO DIDÁTICO + EXPLICAÇÃO EM 3 PASSOS LOGO NA ABERTURA
 st.markdown(f"""
 <div id="topo-pagina" class="hero-box">
     {_img_hero_html}
     <div>
-        <div class="hero-badge">Inteligência Previdenciária & Auditoria</div>
-        <h1 class="hero-title">Diagnóstico Estratégico de Aposentadoria e CNIS</h1>
-        <p class="hero-subtitle">Descubra erros ocultos no CNIS (PREC-MENOR-MIN, IEAN, PEXT), tempo líquido real, Especial (PPP) e PCD (LC 142/2013).</p>
+        <div class="hero-badge">Auditoria Previdenciária Automatizada</div>
+        <h1 class="hero-title">Descubra Quando Você Se Aposenta, Quanto Vai Receber e Se Há Erros no Seu INSS</h1>
+        <p class="hero-subtitle">Envie o extrato do Meu INSS (<strong>CNIS</strong>) e receba em segundos uma auditoria completa do seu tempo de contribuição, falhas ocultas do INSS e simulação de valor — antes de protocolar seu pedido.</p>
+    </div>
+</div>
+<div class="intro-didatica-grid">
+    <div class="intro-didatica-card">
+        <div class="intro-didatica-title">📄 1. O que é o CNIS?</div>
+        <p class="intro-didatica-text">É o seu <strong>extrato oficial de empregos e salários</strong> no Meu INSS. Se houver um erro ali, o INSS pode cortar seu tempo ou pagar menos.</p>
+    </div>
+    <div class="intro-didatica-card">
+        <div class="intro-didatica-title">🔍 2. O que auditamos?</div>
+        <p class="intro-didatica-text">Verificamos cada vínculo, corrigimos períodos sobrepostos e simulamos <strong>Regra Comum, Insalubridade (PPP) e PCD / TEA</strong>.</p>
+    </div>
+    <div class="intro-didatica-card">
+        <div class="intro-didatica-title">📊 3. O que você recebe?</div>
+        <p class="intro-didatica-text"><strong>Prévia grátis na hora</strong> + Dossiê completo em <strong>PDF e Excel</strong> com o passo a passo exato para regularizar pendências no Meu INSS.</p>
     </div>
 </div>
 """, unsafe_allow_html=True)
@@ -2009,22 +2161,42 @@ if "resultado_auditoria" in st.session_state:
             txt_b2 = b2.group(1).strip().replace("\n", "<br>") if b2 else "Nenhuma pendência crítica localizada."
             txt_b3 = b3.group(1).strip().replace("\n", "<br>") if b3 else "-"
 
-            c1 = f'<div style="background:#F3F6FA; border:1px solid #DCE3EC; border-left:5px solid #0F293A; border-radius:8px; padding:0.9rem 1.1rem; margin-bottom:0.85rem;"><div style="font-size:0.8rem; font-weight:800; color:#0F293A; margin-bottom:0.3rem; text-transform:uppercase;"><span style="background:#0F293A; color:#FFFFFF; padding:2px 7px; border-radius:4px; font-size:0.7rem; margin-right:6px;">TEMPO COMPROVADO</span>1. Tempo Líquido de Contribuição Apurado</div><div style="font-size:0.88rem; color:#334155; line-height:1.5;">{txt_b1}</div></div>'
+            c1 = f'<div style="background:#FFFDF5; border:1px solid #E5D39B; border-left:5px solid #C59B27; border-radius:8px; padding:0.9rem 1.1rem; margin-bottom:0.85rem;"><div style="font-size:0.8rem; font-weight:800; color:#3A2C0A; margin-bottom:0.3rem; text-transform:uppercase;"><span style="background:#F8F1DC; color:#3A2C0A; border:1px solid #C59B27; padding:2px 7px; border-radius:4px; font-size:0.7rem; margin-right:6px;">TEMPO COMPROVADO</span>1. Tempo Líquido de Contribuição Apurado</div><div style="font-size:0.88rem; color:#334155; line-height:1.5;">{txt_b1}</div></div>'
             c2 = f'<div style="background:#FDF5F5; border:1px solid #F5D0D0; border-left:5px solid #B92D2D; border-radius:8px; padding:0.9rem 1.1rem; margin-bottom:0.85rem;"><div style="font-size:0.8rem; font-weight:800; color:#B92D2D; margin-bottom:0.3rem; text-transform:uppercase;"><span style="background:#B92D2D; color:#FFFFFF; padding:2px 7px; border-radius:4px; font-size:0.7rem; margin-right:6px;">AÇÃO NECESSÁRIA</span>2. Pendências e Indicadores no Meu INSS</div><div style="font-size:0.88rem; color:#B91C1C; font-weight:600; line-height:1.5;">{txt_b2}</div></div>'
-            c3 = f'<div style="background:#FDFAF0; border:1px solid #EFE3B8; border-left:5px solid #C59B27; border-radius:8px; padding:0.9rem 1.1rem;"><div style="font-size:0.8rem; font-weight:800; color:#8A6810; margin-bottom:0.3rem; text-transform:uppercase;"><span style="background:#C59B27; color:#0F293A; padding:2px 7px; border-radius:4px; font-size:0.7rem; margin-right:6px;">ENQUADRAMENTO ESTRATÉGICO</span>3. Análise Especial e Regra PCD (LC 142/2013)</div><div style="font-size:0.88rem; color:#334155; line-height:1.5;">{txt_b3}</div></div>'
-            topo_p = f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; border-bottom:2px solid #C59B27; padding-bottom:0.75rem; margin-bottom:1rem;"><div><div style="font-size:0.75rem; font-weight:700; color:#C59B27; text-transform:uppercase; letter-spacing:0.5px;">Parecer Técnico Previdenciário & Auditoria de CNIS</div><div style="font-size:1.1rem; font-weight:800; color:#0F293A;">👤 {nome_seg}</div></div><div style="background:#0F293A; color:#F3D06B; padding:0.35rem 0.85rem; border-radius:20px; font-size:0.82rem; font-weight:700; border:1px solid #C59B27;">Idade Atual: {idade_seg}</div></div>'
-            st.markdown(f'<div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:12px; padding:1.2rem 1.4rem; margin-top:0.4rem; box-shadow:0 4px 12px rgba(15,41,58,0.05);">{topo_p}{c1}{c2}{c3}</div>', unsafe_allow_html=True)
+            c3 = f'<div style="background:#FCFBF7; border:1px solid #E8DEC0; border-left:5px solid #C59B27; border-radius:8px; padding:0.9rem 1.1rem;"><div style="font-size:0.8rem; font-weight:800; color:#78550A; margin-bottom:0.3rem; text-transform:uppercase;"><span style="background:#F8F1DC; color:#78550A; border:1px solid #C59B27; padding:2px 7px; border-radius:4px; font-size:0.7rem; margin-right:6px;">ENQUADRAMENTO ESTRATÉGICO</span>3. Análise Especial e Regra PCD (LC 142/2013)</div><div style="font-size:0.88rem; color:#334155; line-height:1.5;">{txt_b3}</div></div>'
+            topo_p = f'<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; background:#F8F1DC; border:1px solid #E5D39B; border-bottom:2px solid #C59B27; border-radius:8px; padding:0.75rem 0.95rem; margin-bottom:1rem;"><div><div style="font-size:0.75rem; font-weight:800; color:#8A6810; text-transform:uppercase; letter-spacing:0.5px;">Parecer Técnico Previdenciário & Auditoria de CNIS</div><div style="font-size:1.1rem; font-weight:800; color:#3A2C0A;">👤 {nome_seg}</div></div><div style="background:#FFFDF5; color:#3A2C0A; padding:0.35rem 0.85rem; border-radius:20px; font-size:0.82rem; font-weight:700; border:1.5px solid #C59B27;">Idade Atual: {idade_seg}</div></div>'
+            st.markdown(f'<div style="background:#FFFFFF; border:1.5px solid #E5D39B; border-radius:12px; padding:1.2rem 1.4rem; margin-top:0.4rem; box-shadow:0 4px 12px rgba(197,155,39,0.08);">{topo_p}{c1}{c2}{c3}</div>', unsafe_allow_html=True)
 
         with tab1:
-            st.dataframe(df_vinculos, use_container_width=True)
+            _renderizar_tabela_dossie(
+                df_vinculos,
+                "Auditoria de Vínculos e Indicadores do CNIS",
+                "Conferência de datas, remunerações, status e plano de ação no Meu INSS.",
+            )
         with tab2:
-            st.dataframe(df_res, use_container_width=True)
+            _renderizar_tabela_dossie(
+                df_res,
+                "Resumo de Tempo Líquido e Simulações",
+                "Apuração do tempo líquido e projeções por modalidade previdenciária.",
+            )
         with tab3:
-            st.dataframe(abas["3. ⚠️ APOSENT. ESPECIAL"], use_container_width=True)
+            _renderizar_tabela_dossie(
+                abas["3. ⚠️ APOSENT. ESPECIAL"],
+                "Análise de Tempo Especial e GILRAT",
+                "Exposição operacional, conversão e orientações sobre PPP.",
+            )
         with tab4:
-            st.dataframe(abas["4. ♿ REGRA PCD (LC 142)"], use_container_width=True)
+            _renderizar_tabela_dossie(
+                abas["4. ♿ REGRA PCD (LC 142)"],
+                "Enquadramento PCD e TEA (LC 142/2013)",
+                "Comparativo de tempo exigido e tempo restante por grau de deficiência.",
+            )
         with tab5:
-            st.dataframe(df_fin, use_container_width=True)
+            _renderizar_tabela_dossie(
+                df_fin,
+                "Memória Financeira e Estimativa de RMI",
+                "Médias salariais desde 07/1994, teto vigente e comparativo de benefício.",
+            )
 
         st.markdown("""
         <div class="save-warning-box">
