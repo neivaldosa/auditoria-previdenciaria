@@ -2260,7 +2260,7 @@ st.markdown(f"""
             <div class="plan-price" style="color:#0F293A;">Grátis <span>/ prévia</span></div>
             <div class="dossie-pill-hint">✦ Teste antes com seu PDF</div>
             <ul class="plan-list" style="color:#334155;">
-                <li>✅ Faixa estimada de tempo e 1º nome das empresas</li>
+                <li>✅ Tempo de contribuição INSS estimado e Informações básicas das empresas</li>
                 <li>✅ Contagem de vínculos e alertas detectados</li>
                 <li>❌ Tempo exato, datas, indicadores, 6 serviços e PDF/Excel</li>
             </ul>
