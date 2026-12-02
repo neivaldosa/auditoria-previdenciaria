@@ -2010,7 +2010,11 @@ link_30d_atual = obter_url_checkout_plano("PASSE_30D", email_logado, LINK_MP_PAS
 
 if arquivo_pdf is not None:
     label_btn = "🔍 Analisar Meu CNIS Agora (Prévia Grátis)" if not modo_pago else "🚀 Executar Auditoria e Gerar Dossiê Completo"
-    if st.button(label_btn, type="primary", use_container_width=True):
+    _, col_btn, _ = st.columns([1, 2, 1])
+    with col_btn:
+        clicou_analise = st.button(label_btn, type="primary", use_container_width=True)
+
+    if clicou_analise:
         with st.spinner("Processando vínculos, cruzando tetos históricos e auditando indicadores..."):
             pdf_em_memoria = io.BytesIO(arquivo_pdf.getvalue())
             excel_bruto_mem = io.BytesIO()
