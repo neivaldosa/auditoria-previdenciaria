@@ -997,9 +997,51 @@ st.markdown("""
         }
     }
     @media (max-width: 768px) {
-        .desktop-only-block {
+        .desktop-only-block,
+        .tv-video-card {
             display: none !important;
         }
+    }
+
+    section[data-testid="stSidebar"] .tv-video-card {
+        background-color: #0F293A;
+        border: 1.5px solid #C59B27;
+        border-radius: 10px;
+        padding: 7px 8px;
+        margin-top: 0.45rem;
+        margin-bottom: 0.45rem;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+    }
+    section[data-testid="stSidebar"] .tv-video-title {
+        color: #F3D06B;
+        font-size: 0.78rem;
+        font-weight: 800;
+        margin-bottom: 5px;
+        text-align: center;
+        letter-spacing: 0.2px;
+    }
+    section[data-testid="stSidebar"] .tv-video-wrapper {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 6px;
+        overflow: hidden;
+        background-color: #000000;
+        border: 1px solid rgba(197, 155, 39, 0.35);
+    }
+    section[data-testid="stSidebar"] .tv-video-wrapper iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+    section[data-testid="stSidebar"] .tv-video-caption {
+        color: #E2E8F0;
+        font-size: 0.7rem;
+        line-height: 1.25;
+        margin-top: 4px;
+        text-align: center;
     }
 
     #MainMenu {visibility: hidden;}
@@ -1826,7 +1868,27 @@ with st.sidebar:
     acesso_supabase = renderizar_painel_acesso(chave_prefixo="side")
     _renderizar_bloco_esqueci_senha("side")
 
-    st.markdown("---")
+    st.markdown(
+        """
+        <div class="tv-video-card desktop-only-block">
+            <div class="tv-video-title">📺 Passo a passo em vídeo</div>
+            <div class="tv-video-wrapper">
+                <iframe
+                    src="https://www.youtube-nocookie.com/embed/hoW5JgYiT3k?rel=0&modestbranding=1"
+                    title="Como acessar e extrair relatórios - Inteligência Previdenciária"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen
+                ></iframe>
+            </div>
+            <div class="tv-video-caption">
+                Assista aqui ou expanda em tela cheia.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown('<hr style="margin: 0.45rem 0 0.55rem 0; border-color: rgba(197, 155, 39, 0.35);">', unsafe_allow_html=True)
     st.markdown("### ⚙️ Configure seu Perfil")
     sexo = st.selectbox("Sexo biológico (Regra INSS):", options=["M", "F"], format_func=lambda x: "Masculino" if x == "M" else "Feminino")
 
