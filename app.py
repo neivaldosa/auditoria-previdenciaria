@@ -992,7 +992,8 @@ st.markdown("""
 <style>
     @media (min-width: 769px) {
         .st-key-menu_celular,
-        .mobile-only-block {
+        .mobile-only-block,
+        .mobile-video-card {
             display: none !important;
         }
     }
@@ -1000,6 +1001,73 @@ st.markdown("""
         .desktop-only-block,
         .tv-video-card {
             display: none !important;
+        }
+        [data-testid="stFileUploader"] section {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            text-align: center !important;
+            padding: 1rem 0.9rem !important;
+        }
+        [data-testid="stFileUploader"] section > div {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            text-align: center !important;
+            width: 100% !important;
+            margin: 0 auto !important;
+        }
+        [data-testid="stFileUploader"] button {
+            width: 100% !important;
+            max-width: 260px !important;
+            margin: 0 auto 0.35rem auto !important;
+            display: block !important;
+        }
+        [data-testid="stFileUploader"] small {
+            text-align: center !important;
+            margin: 0 auto !important;
+        }
+        .mobile-video-card {
+            background: linear-gradient(180deg, #0F293A 0%, #16364D 100%);
+            border: 2px solid #C59B27;
+            border-radius: 12px;
+            padding: 0.75rem 0.8rem;
+            margin: 0.45rem 0 0.85rem 0;
+            box-shadow: 0 6px 16px rgba(15, 41, 58, 0.18);
+        }
+        .mobile-video-title {
+            color: #F3D06B;
+            font-size: 0.88rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 0.2rem;
+        }
+        .mobile-video-sub {
+            color: #E2E8F0;
+            font-size: 0.76rem;
+            text-align: center;
+            margin-bottom: 0.55rem;
+            line-height: 1.3;
+        }
+        .mobile-video-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 310px;
+            aspect-ratio: 9 / 16;
+            margin: 0 auto;
+            border-radius: 10px;
+            overflow: hidden;
+            background-color: #000000;
+            border: 1.5px solid rgba(197, 155, 39, 0.5);
+        }
+        .mobile-video-wrapper iframe {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
         }
     }
 
@@ -2043,6 +2111,24 @@ with st.container(key="menu_celular"):
                     st.rerun()
                 else:
                     st.error(msg_cupom_mob)
+
+st.markdown(
+    """
+    <div class="mobile-video-card">
+        <div class="mobile-video-title">📱 Veja como usar pelo celular (Passo a Passo)</div>
+        <div class="mobile-video-sub">Assista ao vídeo rápido antes de escolher seu plano ou liberar o dossiê.</div>
+        <div class="mobile-video-wrapper">
+            <iframe
+                src="https://www.youtube-nocookie.com/embed/J_jjl1Tk3dc?rel=0&modestbranding=1"
+                title="Tutorial Mobile - Inteligência Previdenciária"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+            ></iframe>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 preco_avulso_txt = "R$ 9,95 (50% OFF)" if st.session_state["desconto_50"] else "R$ 19,90"
 
