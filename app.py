@@ -2054,7 +2054,7 @@ with st.container(key="menu_celular"):
         if email_logado
         else "🔐 Entrar / Criar Conta Grátis (ou configurar Sexo / PCD)"
     )
-    with st.expander(label_menu_mob, expanded=st.session_state.get("abrir_acesso_mobile", False)):
+with st.expander(label_menu_mob, expanded=st.session_state.get("abrir_acesso_mobile", False)):
         acesso_mob = renderizar_painel_acesso(chave_prefixo="mob")
         _renderizar_bloco_esqueci_senha("mob")
         if acesso_mob["tem_acesso_completo"]:
