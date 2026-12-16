@@ -2669,6 +2669,18 @@ with st.expander("📚 Referência Rápida: Indicadores INSS, Regras de Aposenta
     Quando o segurado trabalha em duas empresas simultaneamente, o tempo corrido não é contado em dobro (dias sobrepostos são descontados para apurar o tempo líquido real), mas as **remunerações concomitantes são somadas** mês a mês até o limite do teto previdenciário vigente, aumentando o valor final da aposentadoria.
     """)
 
+st.markdown("""
+<div style="margin: 1rem 0 0.4rem 0; padding: 0.75rem 1rem; background: #F8FAFC; border: 1px solid #E2E8F0; border-left: 4px solid #C59B27; border-radius: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; font-size: 0.82rem; color: #334155;">
+    <div>
+        Desenvolvido e mantido por <strong style="color: #0F293A;">Neivaldo Sá</strong> — projeto <strong>Inteligência Previdenciária &amp; Auditoria</strong>.
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 0.85rem; align-items: center; font-weight: 700;">
+        <a href="https://www.linkedin.com/in/neivaldo-barbosa-de-s%C3%A1-4867ba33" target="_blank" rel="noopener noreferrer" style="color: #0F293A; text-decoration: none;">🔗 LinkedIn</a>
+        <a href="https://youtube.com/@inteligenciaprevidenciaria?si=tkod5mz26BJOcpkB" target="_blank" rel="noopener noreferrer" style="color: #0F293A; text-decoration: none;">▶️ YouTube (@inteligenciaprevidenciaria)</a>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
 components.html("""
 <script>
   var _timerAltura = null;
@@ -2687,29 +2699,57 @@ components.html("""
         '[data-testid="stDecoration"]',
         '[data-testid="stStatusWidget"]',
         '[data-testid="stAppDeployButton"]',
-        '[class*="viewerBadge"]'
+        '[class*="viewerBadge"]',
+        '[class*="StatusWidget"]'
       ];
       seletoresOcultar.forEach(function(sel) {
         doc.querySelectorAll(sel).forEach(function(el) {
-          if (el.style.display !== 'none') {
-            el.style.setProperty('display', 'none', 'important');
-            el.style.setProperty('height', '0px', 'important');
-            el.style.setProperty('min-height', '0px', 'important');
-            el.style.setProperty('margin', '0px', 'important');
-            el.style.setProperty('padding', '0px', 'important');
-          }
+          el.style.setProperty('display', 'none', 'important');
+          el.style.setProperty('visibility', 'hidden', 'important');
+          el.style.setProperty('height', '0px', 'important');
+          el.style.setProperty('max-height', '0px', 'important');
+          el.style.setProperty('min-height', '0px', 'important');
+          el.style.setProperty('margin', '0px', 'important');
+          el.style.setProperty('padding', '0px', 'important');
         });
       });
 
-      var mainEl = doc.querySelector('[data-testid="stMain"]') || doc.querySelector('.block-container');
+      doc.querySelectorAll('a, button, div, span').forEach(function(el) {
+        var txt = (el.textContent || '').trim();
+        if (txt === 'Built with Streamlit' || txt === 'Fullscreen' || txt.indexOf('Built with Streamlit') === 0) {
+          el.style.setProperty('display', 'none', 'important');
+          el.style.setProperty('visibility', 'hidden', 'important');
+          var pai = el.parentElement;
+          if (pai && pai.children.length === 1 && !pai.closest('.block-container') && !pai.closest('section[data-testid="stSidebar"]')) {
+            pai.style.setProperty('display', 'none', 'important');
+            pai.style.setProperty('height', '0px', 'important');
+          }
+        }
+      });
+
+      var scrollY = window.parent.scrollY || window.parent.pageYOffset || 0;
+      var maxBottom = 0;
+
+      var blockContainer = doc.querySelector('.block-container');
+      if (blockContainer) {
+        var filhosVisiveis = Array.from(blockContainer.children).filter(function(child) {
+          var estilo = window.parent.getComputedStyle(child);
+          return estilo.display !== 'none' && estilo.visibility !== 'hidden' && child.offsetHeight > 0;
+        });
+        var ultimoFilho = filhosVisiveis.length ? filhosVisiveis[filhosVisiveis.length - 1] : blockContainer;
+        var rectMain = ultimoFilho.getBoundingClientRect();
+        maxBottom = Math.max(maxBottom, rectMain.bottom + scrollY);
+      }
+
       var sideEl = doc.querySelector('section[data-testid="stSidebar"]');
+      if (sideEl && window.parent.innerWidth > 768) {
+        var sideContent = sideEl.querySelector('div[data-testid="stSidebarUserContent"]') || sideEl.firstElementChild || sideEl;
+        var rectSide = sideContent.getBoundingClientRect();
+        maxBottom = Math.max(maxBottom, rectSide.bottom + scrollY);
+      }
 
-      var alturaMain = mainEl ? mainEl.scrollHeight : 0;
-      var alturaBody = doc.body ? doc.body.scrollHeight : 0;
-      var alturaSide = (sideEl && window.parent.innerWidth > 768) ? sideEl.scrollHeight : 0;
-
-      var altura = Math.ceil(Math.max(alturaMain, alturaBody, alturaSide) + 12);
-      if (altura > 300 && Math.abs(altura - _ultimaAlturaEnviada) > 12) {
+      var altura = Math.ceil(maxBottom + 16);
+      if (altura > 320 && Math.abs(altura - _ultimaAlturaEnviada) > 8) {
         _ultimaAlturaEnviada = altura;
         window.parent.postMessage({ type: 'STREAMLIT_HEIGHT', height: altura }, '*');
       }
@@ -2718,12 +2758,12 @@ components.html("""
 
   function agendarMedicaoAltura() {
     if (_timerAltura) clearTimeout(_timerAltura);
-    _timerAltura = setTimeout(limparRodapeENotificarAltura, 180);
+    _timerAltura = setTimeout(limparRodapeENotificarAltura, 220);
   }
 
   agendarMedicaoAltura();
-  setTimeout(limparRodapeENotificarAltura, 500);
-  setTimeout(limparRodapeENotificarAltura, 1400);
+  setTimeout(limparRodapeENotificarAltura, 600);
+  setTimeout(limparRodapeENotificarAltura, 1500);
 
   if (window.parent && window.parent.document && window.parent.document.body && typeof MutationObserver !== 'undefined') {
     new MutationObserver(agendarMedicaoAltura).observe(
