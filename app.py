@@ -1139,8 +1139,9 @@ st.markdown("""
 
     .block-container {
         padding-top: 1.1rem !important;
-        padding-bottom: 1.2rem !important;
-        max-width: 96% !important;
+        padding-bottom: 1rem !important;
+        max-width: 1180px !important;
+        margin: 0 auto !important;
     }
 
     section[data-testid="stSidebar"] {
@@ -2592,7 +2593,7 @@ with st.expander("❓ Perguntas Frequentes (Dúvidas sobre CNIS, PCD, LGPD e Pla
     Sim. O processamento ocorre 100% em memória apenas durante a leitura. Nenhum PDF enviado fica gravado no disco do servidor.
     """)
 
-st.markdown('<div style="height: 1.5rem;"></div>', unsafe_allow_html=True)
+st.markdown('<div style="height: 0.75rem;"></div>', unsafe_allow_html=True)
 
 components.html("""
 <script>
@@ -2601,8 +2602,7 @@ components.html("""
       var doc = window.parent.document;
       var mainBlock = doc.querySelector('[data-testid="stAppViewBlockContainer"]') || doc.querySelector('.block-container');
       if (mainBlock) {
-        var rect = mainBlock.getBoundingClientRect();
-        var altura = Math.ceil(rect.height + mainBlock.offsetTop);
+        var altura = Math.ceil(mainBlock.scrollHeight + mainBlock.offsetTop + 16);
         window.parent.parent.postMessage({ type: 'STREAMLIT_HEIGHT', height: altura }, '*');
       }
     } catch (e) {}
