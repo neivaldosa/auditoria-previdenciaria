@@ -778,7 +778,7 @@ def _tentar_resgatar_cupom_unico_supabase(codigo: str, email_usuario: str | None
         ).execute()
         resultado = resp.data[0] if resp.data else None
         if resultado and resultado.get("ok"):
-            return True, resultado.get("mensagem", "Cupom resgatar com sucesso!")
+            return True, resultado.get("mensagem", "Cupom resgatado com sucesso!")
         return False, (resultado.get("mensagem") if resultado else "Cupom inválido, já utilizado ou expirado.")
     except Exception as e:
         return False, f"Erro ao validar cupom: {e}"
@@ -1139,7 +1139,7 @@ st.markdown("""
 
     .block-container {
         padding-top: 1.1rem !important;
-        padding-bottom: 2.5rem !important;
+        padding-bottom: 1.2rem !important;
         max-width: 96% !important;
     }
 
@@ -2592,7 +2592,27 @@ with st.expander("❓ Perguntas Frequentes (Dúvidas sobre CNIS, PCD, LGPD e Pla
     Sim. O processamento ocorre 100% em memória apenas durante a leitura. Nenhum PDF enviado fica gravado no disco do servidor.
     """)
 
-st.markdown('<div style="height: 3.5rem;"></div>', unsafe_allow_html=True)
+st.markdown('<div style="height: 1.5rem;"></div>', unsafe_allow_html=True)
+
+components.html("""
+<script>
+  function notificarAltura() {
+    try {
+      var doc = window.parent.document;
+      var mainBlock = doc.querySelector('[data-testid="stAppViewBlockContainer"]') || doc.querySelector('.block-container');
+      if (mainBlock) {
+        var rect = mainBlock.getBoundingClientRect();
+        var altura = Math.ceil(rect.height + mainBlock.offsetTop);
+        window.parent.parent.postMessage({ type: 'STREAMLIT_HEIGHT', height: altura }, '*');
+      }
+    } catch (e) {}
+  }
+  notificarAltura();
+  setTimeout(notificarAltura, 400);
+  setTimeout(notificarAltura, 1200);
+  new MutationObserver(notificarAltura).observe(window.parent.document.body, { childList: true, subtree: true, attributes: true });
+</script>
+""", height=0, width=0)
 
 if st.session_state.get("gaveta_ia_aberta"):
     with st.container(key="caixa_lateral_inss"):
