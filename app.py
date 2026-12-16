@@ -2592,7 +2592,53 @@ with st.expander("❓ Perguntas Frequentes (Dúvidas sobre CNIS, PCD, LGPD e Pla
     **Meus dados pessoais e meu CNIS estão seguros (LGPD)?**
     Sim. O processamento ocorre 100% em memória apenas durante a leitura. Nenhum PDF enviado fica gravado no disco do servidor.
     """)
+st.markdown('<div style="height: 0.6rem;"></div>', unsafe_allow_html=True)
+        col_ref1, col_ref2, col_ref3 = st.columns(3)
+        with col_ref1:
+            st.info("**1. Pendências e Indicadores no Extrato**\n\nReferência sobre alertas como **PREC-MENOR-MIN**, **PEXT**, **IEAN**, **IREM-INDPEND** e vínculos sem data de encerramento.")
+        with col_ref2:
+            st.warning("**2. Regras PCD / TEA (LC 142/2013) e Transição**\n\nCritérios gerais de tempo de contribuição, deficiência/TEA pela **LC 142/2013**, conversão de tempo especial até 13/11/2019 e regras de transição.")
+        with col_ref3:
+            st.info("**3. Memória de Cálculo e Exportação**\n\nComo funciona a leitura do CNIS, o cálculo de RMI desde 07/1994 e a exportação dos relatórios em PDF e Excel.")
 
+        st.markdown("""
+---
+### Referência Rápida: Indicadores INSS, Regras de Aposentadoria e Dúvidas sobre o CNIS
+
+**O que significa PREC-MENOR-MIN no extrato CNIS?**
+O indicador **PREC-MENOR-MIN** aponta que a contribuição recolhida naquele mês ficou abaixo do salário mínimo nacional vigente (comum em trabalho intermitente, trabalho parcial, MEI ou demissões no início do mês). Desde a Reforma da Previdência (EC 103/2019), competências abaixo do mínimo **não contam como tempo de contribuição nem carência**, a menos que o segurado faça o agrupamento de competências, utilize excedente de outro mês do mesmo ano ou pague o DARF de complementação.
+
+**O que significa PEXT (Pendência de Vínculo Extemporâneo) no CNIS?**
+O código **PEXT** indica que o vínculo empregatício ou a data de início/término foi incluído ou alterado fora do prazo legal pelo empregador (por exemplo, via GFIP ou eSocial retroativo). O INSS bloqueia automaticamente o cômputo desse período até que o segurado apresente provas contemporâneas como Carteira de Trabalho (CTPS), ficha de registro, contracheques ou extrato analítico do FGTS.
+
+**O que significa IEAN no CNIS e como ele aumenta o tempo de aposentadoria?**
+A sigla **IEAN** significa *Indicador de Exposição a Agentes Nocivos*. Quando aparece no CNIS, sinaliza que a empresa informou exposição a agentes insalubres, químicos, físicos ou biológicos (códigos GFIP 01 a 04). Para períodos trabalhados até **13/11/2019**, esse tempo especial pode ser convertido em tempo comum com acréscimo de **40% para homens (fator 1.4)** e **20% para mulheres (fator 1.2)**, mediante apresentação do PPP (Perfil Profissiográfico Previdenciário).
+
+**O que significam IREM-INDPEND, PREM-FAP e vínculo sem data fim no CNIS?**
+* **IREM-INDPEND:** Indica remuneração com indicador de pendência — o salário aparece no extrato, mas pode ser ignorado no cálculo da média se não for comprovado.
+* **PREM-FAP:** Remuneração informada acima do teto previdenciário ou com divergência de recolhimento patronal, exigindo conferência no cálculo da RMI.
+* **Vínculo sem data de encerramento (Data Fim em branco):** Quando o empregador não enviou a baixa no eSocial/CAGED, o sistema do INSS pode travar a análise do tempo total até que a baixa seja comprovada com CTPS ou TRCT.
+
+**Como funciona a aposentadoria da Pessoa com Deficiência ou TEA (LC 142/2013)?**
+Segurados com deficiência física, sensorial, intelectual ou **Transtorno do Espectro Autista (TEA)** possuem regras próprias pela **LC 142/2013**, sem exigência de idade mínima na modalidade por tempo de contribuição e com cálculo mais vantajoso (**100% da média dos 80% maiores salários** desde julho de 1994, sem aplicação do redutor de 60% + 2% da Reforma):
+* **Grau Leve (ex.: TEA Nível 1):** 33 anos de contribuição (homem) ou 28 anos (mulher).
+* **Grau Moderado:** 29 anos de contribuição (homem) ou 24 anos (mulher).
+* **Grau Grave:** 25 anos de contribuição (homem) ou 20 anos (mulher).
+* **Por Idade PCD:** 60 anos (homem) ou 55 anos (mulher), com mínimo de 15 anos de contribuição na condição de pessoa com deficiência.
+
+**Como funcionam as regras de transição e o cálculo de RMI desde julho de 1994?**
+Para quem já contribuía antes de 13/11/2019, a auditoria projeta a elegibilidade nas regras vigentes e apura a média salarial atualizada monetariamente desde 07/1994 com aplicação do teto vigente e exportação em PDF e Excel:
+* **Regra de Pontos:** Soma da idade com o tempo líquido de contribuição (mínimo de 35 anos de contribuição para homens e 30 anos para mulheres).
+* **Idade Mínima Progressiva:** Exige 35 anos de contribuição (homem) ou 30 anos (mulher) somados à idade mínima progressiva anual.
+* **Pedágio de 50% e Pedágio de 100%:** Aplicáveis a quem estava a menos de 2 anos de se aposentar em 2019 (50%) ou para quem busca escapar do fator previdenciário com integralidade da média (100%).
+* **Aposentadoria por Idade Urbana:** 65 anos para homens e 62 anos para mulheres, com no mínimo 15 anos de contribuição e 180 meses de carência.
+
+**Como baixar o extrato CNIS completo no Meu INSS para fazer a auditoria?**
+Acesse o aplicativo ou site **Meu INSS** com sua conta Gov.br, toque em **"Extratos e Comprovantes"** → **"Extrato de Contribuições (CNIS)"**, role até o final da página, clique em **"Baixar Documento"** e selecione obrigatoriamente a opção **"Vínculos, Contribuições e Remunerações"** em PDF.
+
+**Como o sistema trata vínculos concomitantes (dois empregos ao mesmo tempo)?**
+Quando o segurado trabalha em duas empresas simultaneamente, o tempo corrido não é contado em dobro (dias sobrepostos são descontados para apurar o tempo líquido real), mas as **remunerações concomitantes são somadas** mês a mês até o limite do teto previdenciário vigente, aumentando o valor final da aposentadoria.
+""")
 st.markdown('<div style="height: 0.75rem;"></div>', unsafe_allow_html=True)
 
 components.html("""
