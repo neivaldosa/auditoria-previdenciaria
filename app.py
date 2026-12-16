@@ -612,7 +612,6 @@ if st.session_state.get("modo_redefinir_senha"):
         st.rerun()
     st.stop()
 
-
 def _renderizar_bloco_esqueci_senha(sufixo_key: str):
     url_base = globals().get("URL_APP", "https://inteligenciaprevidenciaria.com.br")
     with st.expander("Esqueci minha senha", expanded=False):
@@ -660,7 +659,6 @@ PLANOS = {
         "valor": 69.90,
     },
 }
-
 
 @st.cache_data(ttl=1800, show_spinner=False)
 def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
@@ -721,7 +719,6 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
     except urllib.error.HTTPError as e:
         detalhe = e.read().decode("utf-8", errors="ignore")
         raise RuntimeError(f"HTTP {e.code}: {detalhe}")
-
 
 def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fallback: str) -> str:
     if not email_usuario:
@@ -970,8 +967,6 @@ if "abrir_acesso_mobile" not in st.session_state:
     st.session_state["abrir_acesso_mobile"] = False
 if "gaveta_ia_aberta" not in st.session_state:
     st.session_state["gaveta_ia_aberta"] = False
-if "revelar_preco_dossie" not in st.session_state:
-    st.session_state["revelar_preco_dossie"] = False
 if "mensagens_ia" not in st.session_state:
     st.session_state["mensagens_ia"] = [
         {
@@ -1117,30 +1112,15 @@ st.markdown("""
         text-align: center;
     }
 
-    #MainMenu,
-    footer,
-    header,
-    [data-testid="stToolbar"],
-    [data-testid="stToolbarActions"],
-    [data-testid="stDecoration"],
-    [data-testid="stStatusWidget"],
-    [data-testid="stAppDeployButton"],
-    [data-testid="stBottom"],
-    [data-testid="stBottomBlockContainer"],
-    [class^="viewerBadge_"],
-    [class*="viewerBadge"],
-    [class*="stActionButton"],
-    div[class*="StatusWidget"] {
-        display: none !important;
-        visibility: hidden !important;
-        height: 0 !important;
-        max-height: 0 !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: hidden !important;
-        pointer-events: none !important;
-    }
+    #MainMenu {visibility: hidden;}
+    [data-testid="stToolbar"] {display: none !important;}
+    [data-testid="stDecoration"] {display: none !important;}
+    [data-testid="stStatusWidget"] {display: none !important;}
+    [class^="viewerBadge_"] {display: none !important;}
+    div[class*="StatusWidget"] {display: none !important;}
+
+    footer {visibility: hidden;}
+    header {visibility: hidden;}
 
     div[data-testid="stColumn"]:nth-of-type(3) a[data-testid="stBaseLinkButton-secondary"] {
         background-color: #25D366 !important;
@@ -1152,29 +1132,15 @@ st.markdown("""
         background-color: #1EBE5D !important;
     }
 
-    html,
-    body,
-    .stApp,
-    [data-testid="stAppViewContainer"],
-    [data-testid="stMain"],
-    [data-testid="stMainBlockContainer"] {
-        min-height: 0 !important;
-        height: auto !important;
-    }
-
     .block-container {
         padding-top: 1.1rem !important;
-        padding-bottom: 0.5rem !important;
-        min-height: 0 !important;
-        max-width: 1180px !important;
-        margin: 0 auto !important;
+        padding-bottom: 2.5rem !important;
+        max-width: 96% !important;
     }
 
     section[data-testid="stSidebar"] {
         background: linear-gradient(180deg, #0F293A 0%, #16364D 100%) !important;
         border-right: 2px solid #C59B27 !important;
-        height: auto !important;
-        min-height: 0 !important;
     }
 
     @media (min-width: 769px) {
@@ -1188,9 +1154,6 @@ st.markdown("""
         section[data-testid="stSidebar"] > div {
             width: 315px !important;
             padding-top: 1.2rem !important;
-            padding-bottom: 0.5rem !important;
-            height: auto !important;
-            min-height: 0 !important;
         }
         [data-testid="stSidebarCollapseButton"],
         [data-testid="collapsedControl"] {
@@ -1208,7 +1171,7 @@ st.markdown("""
             padding-top: 0.5rem !important;
             padding-left: 0.7rem !important;
             padding-right: 0.7rem !important;
-            padding-bottom: 4.5rem !important;
+            padding-bottom: 6.5rem !important;
             max-width: 100% !important;
         }
     }
@@ -1723,7 +1686,7 @@ st.markdown("""
 
     .floating-container {
         position: fixed;
-        bottom: 20px;
+        bottom: 72px;
         right: 18px;
         display: flex;
         flex-direction: column;
@@ -1899,7 +1862,7 @@ st.markdown("""
             padding: 0.45rem 0.65rem !important;
         }
         .floating-container {
-            bottom: 20px !important;
+            bottom: 68px !important;
             right: 12px !important;
             gap: 6px !important;
         }
@@ -2085,75 +2048,75 @@ with st.container(key="menu_celular"):
         if email_logado
         else "🔐 Entrar / Criar Conta Grátis (ou configurar Sexo / PCD)"
     )
-with st.expander(label_menu_mob, expanded=st.session_state.get("abrir_acesso_mobile", False)):
-    acesso_mob = renderizar_painel_acesso(chave_prefixo="mob")
-    _renderizar_bloco_esqueci_senha("mob")
-    if acesso_mob["tem_acesso_completo"]:
-        modo_pago = True
-        email_logado = acesso_mob.get("email")
-    elif acesso_mob.get("email") and not email_logado:
-        email_logado = acesso_mob.get("email")
+    with st.expander(label_menu_mob, expanded=st.session_state.get("abrir_acesso_mobile", False)):
+        acesso_mob = renderizar_painel_acesso(chave_prefixo="mob")
+        _renderizar_bloco_esqueci_senha("mob")
+        if acesso_mob["tem_acesso_completo"]:
+            modo_pago = True
+            email_logado = acesso_mob.get("email")
+        elif acesso_mob.get("email") and not email_logado:
+            email_logado = acesso_mob.get("email")
 
-    st.markdown("---")
-    sexo_mob = st.selectbox(
-        "Sexo biológico (Regra INSS):",
-        options=["M", "F"],
-        index=0 if sexo == "M" else 1,
-        format_func=lambda x: "Masculino" if x == "M" else "Feminino",
-        key="mob_sexo"
-    )
-    if sexo_mob != sexo:
-        sexo = sexo_mob
+        st.markdown("---")
+        sexo_mob = st.selectbox(
+            "Sexo biológico (Regra INSS):",
+            options=["M", "F"],
+            index=0 if sexo == "M" else 1,
+            format_func=lambda x: "Masculino" if x == "M" else "Feminino",
+            key="mob_sexo"
+        )
+        if sexo_mob != sexo:
+            sexo = sexo_mob
 
-    st.markdown("**Ambiente de Trabalho**")
-    amb_mob = st.radio(
-        "Ambiente de Trabalho predominante:",
-        options=["Administrativo / Escritório", "Operacional / Área de Risco (Insalubridade/Periculosidade)"],
-        index=1 if ambiente_operacional else 0,
-        label_visibility="collapsed",
-        key="mob_amb"
-    )
-    ambiente_operacional = (amb_mob == "Operacional / Área de Risco (Insalubridade/Periculosidade)")
+        st.markdown("**Ambiente de Trabalho**")
+        amb_mob = st.radio(
+            "Ambiente de Trabalho predominante:",
+            options=["Administrativo / Escritório", "Operacional / Área de Risco (Insalubridade/Periculosidade)"],
+            index=1 if ambiente_operacional else 0,
+            label_visibility="collapsed",
+            key="mob_amb"
+        )
+        ambiente_operacional = (amb_mob == "Operacional / Área de Risco (Insalubridade/Periculosidade)")
 
-    st.markdown("**Enquadramento PCD / TEA**")
-    possui_pcd = st.checkbox("Possui deficiência / TEA (LC 142/2013)?", value=possui_pcd, key="mob_pcd")
+        st.markdown("**Enquadramento PCD / TEA**")
+        possui_pcd = st.checkbox("Possui deficiência / TEA (LC 142/2013)?", value=possui_pcd, key="mob_pcd")
 
-    st.markdown("**🔑 Cupom ou Código VIP**")
-    cod_mob = st.text_input("Cupom ou Código VIP:", placeholder="Insira seu cupom aqui...", label_visibility="collapsed", key="mob_cod").strip().upper()
-    if st.button("Ativar Código VIP", use_container_width=True, key="mob_btn"):
-        if cod_mob in CODIGOS_PASSE_ILIMITADO:
-            st.session_state["plano_ativo"] = "ILIMITADO"
-            st.success("Passe Ilimitado ativado!")
-            st.rerun()
-        elif cod_mob in CODIGOS_DOSSIE_AVULSO:
-            st.session_state["plano_ativo"] = "DOSSIE"
-            st.success("Dossiê Completo ativado!")
-            st.rerun()
-        elif cod_mob in CODIGOS_BRINDE_GRATIS:
-            st.session_state["plano_ativo"] = "BRINDE"
-            st.success("🎁 Cortesia de 1 Dossiê Completo ativada!")
-            st.rerun()
-        elif cod_mob in CODIGOS_DESCONTO_50:
-            st.session_state["desconto_50"] = True
-            st.success("🎉 Cupom de 50% OFF aplicado!")
-            st.rerun()
-        else:
-            ok_cupom_mob, msg_cupom_mob = _tentar_resgatar_cupom_unico_supabase(
-                cod_mob,
-                email_logado,
-            )
-            if ok_cupom_mob:
+        st.markdown("**🔑 Cupom ou Código VIP**")
+        cod_mob = st.text_input("Cupom ou Código VIP:", placeholder="Insira seu cupom aqui...", label_visibility="collapsed", key="mob_cod").strip().upper()
+        if st.button("Ativar Código VIP", use_container_width=True, key="mob_btn"):
+            if cod_mob in CODIGOS_PASSE_ILIMITADO:
+                st.session_state["plano_ativo"] = "ILIMITADO"
+                st.success("Passe Ilimitado ativado!")
+                st.rerun()
+            elif cod_mob in CODIGOS_DOSSIE_AVULSO:
+                st.session_state["plano_ativo"] = "DOSSIE"
+                st.success("Dossiê Completo ativado!")
+                st.rerun()
+            elif cod_mob in CODIGOS_BRINDE_GRATIS:
                 st.session_state["plano_ativo"] = "BRINDE"
-                st.success(f"🎁 {msg_cupom_mob}")
+                st.success("🎁 Cortesia de 1 Dossiê Completo ativada!")
+                st.rerun()
+            elif cod_mob in CODIGOS_DESCONTO_50:
+                st.session_state["desconto_50"] = True
+                st.success("🎉 Cupom de 50% OFF aplicado!")
                 st.rerun()
             else:
-                st.error(msg_cupom_mob)
+                ok_cupom_mob, msg_cupom_mob = _tentar_resgatar_cupom_unico_supabase(
+                    cod_mob,
+                    email_logado,
+                )
+                if ok_cupom_mob:
+                    st.session_state["plano_ativo"] = "BRINDE"
+                    st.success(f"🎁 {msg_cupom_mob}")
+                    st.rerun()
+                else:
+                    st.error(msg_cupom_mob)
 
 st.markdown(
     """
     <div class="mobile-video-card">
         <div class="mobile-video-title">📱 Veja como usar pelo celular (Passo a Passo)</div>
-        <div class="mobile-video-sub">Assista ao vídeo rápido antes de ver seu diagnóstico ou liberar o dossiê.</div>
+        <div class="mobile-video-sub">Assista ao vídeo rápido antes de escolher seu plano ou liberar o dossiê.</div>
         <div class="mobile-video-wrapper">
             <iframe
                 src="https://www.youtube-nocookie.com/embed/J_jjl1Tk3dc?rel=0&modestbranding=1"
@@ -2228,10 +2191,7 @@ if arquivo_pdf is not None:
                 "bytes_excel": bytes_excel,
             }
 
-tem_auditoria = "resultado_auditoria" in st.session_state
-mostrar_valores_e_planos = modo_pago or (tem_auditoria and st.session_state.get("revelar_preco_dossie", False))
-
-if tem_auditoria:
+if "resultado_auditoria" in st.session_state:
     res = st.session_state["resultado_auditoria"]
     parecer_texto = res["parecer_texto"]
     abas = res["abas"]
@@ -2280,7 +2240,7 @@ if tem_auditoria:
                 itens_p = [p.strip() for p in pend_bruta.split("|") if p.strip()]
             else:
                 qtd_p = len([p.strip() for p in pend_bruta.split("|") if p.strip()])
-                itens_p = [f"🚨 {qtd_p} pendência(s) / requisito(s) em vermelho — veja no Dossiê Completo"]
+                itens_p = [f"🚨 {qtd_p} pendência(s) / requisito(s) em vermelho — desbloqueie no Dossiê ou Plano"]
             itens_html = "".join(f'<div class="apos-pend-item">• {ip}</div>' for ip in itens_p)
             cards_apos_html.append(textwrap.dedent(f"""
 <div class="apos-card">
@@ -2317,18 +2277,7 @@ if tem_auditoria:
                 "podem <strong>reduzir o valor do seu benefício no INSS</strong> se não forem conferidos antes do pedido."
             )
 
-        if not st.session_state.get("revelar_preco_dossie"):
-            st.markdown(textwrap.dedent(f"""
-<div class="alert-red-box">
-<div class="alert-red-badge">🚨 Diagnóstico Prévio Concluído</div>
-<div class="alert-red-title">{titulo_alerta_red}</div>
-<p class="alert-red-text">{corpo_alerta_red}</p>
-</div>
-""").strip(), unsafe_allow_html=True)
-            if st.button("🔓 Ver Opções de Liberação do Dossiê Completo", type="primary", use_container_width=True, key="btn_revelar_preco_pos_previa"):
-                st.session_state["revelar_preco_dossie"] = True
-                st.rerun()
-        elif email_logado:
+        if email_logado:
             st.markdown(textwrap.dedent(f"""
 <div class="alert-red-box">
 <div class="alert-red-badge">🚨 Alerta Crítico no Extrato CNIS</div>
@@ -2358,17 +2307,18 @@ if tem_auditoria:
         st.caption(
             "Mostramos apenas o primeiro nome de cada empregador localizado. "
             "Datas de admissão e demissão, dias totais, dias pré-reforma, potencial especial, status da auditoria e indicadores "
-            "são exibidos após a liberação do Dossiê ou Plano."
+            "são exibidos após o cadastro e a liberação do Dossiê ou Plano."
         )
         for idx_emp, nome_curto in enumerate(nomes_empresas_previa, start=1):
-            st.markdown(f"- **{idx_emp}. {nome_curto}** — *Dados completos bloqueados na prévia*")
+            st.markdown(f"- **{idx_emp}. {nome_curto}** — *Dados completos bloqueados (libere no dossiê ou plano)*")
 
         st.markdown("---")
         st.markdown("### 🔒 Os 6 Serviços Completos da Sua Auditoria")
         msg_bloqueio_servico = (
-            "🔒 Conteúdo bloqueado nesta prévia. Para visualizar esta análise completa — incluindo tempo exato de contribuição, "
-            "datas de admissão/demissão, dias totais, dias pré-reforma, potencial especial, status da auditoria, indicadores "
-            "e downloads em PDF + Excel — libere o **Dossiê Completo Avulso** ou um dos **Planos (Passe 7 Dias ou Passe 30 Dias)**."
+            f"🔒 Conteúdo bloqueado nesta prévia. Para visualizar esta análise completa — incluindo tempo exato de contribuição, "
+            f"datas de admissão/demissão, dias totais, dias pré-reforma, potencial especial, status da auditoria, indicadores "
+            f"e downloads em PDF + Excel — efetue o cadastro gratuito e adquira o "
+            f"**Dossiê Avulso ({preco_avulso_txt})** ou um dos **Planos (Passe 7 Dias ou Passe 30 Dias)**."
         )
 
         tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
@@ -2386,12 +2336,12 @@ if tem_auditoria:
                 st.error(
                     f"🚨 **ATENÇÃO: {qtd_alertas} pendência(s) encontrada(s) nos seus vínculos!** "
                     "O detalhamento de cada vínculo com erro, datas de admissão/demissão, indicadores ocultos do INSS e o plano de ação "
-                    "para regularizar estão bloqueados nesta prévia."
+                    f"para regularizar estão bloqueados. Crie sua conta gratuita e adquira o **Dossiê Avulso ({preco_avulso_txt})** ou um dos **Planos**."
                 )
             else:
                 st.info(msg_bloqueio_servico)
         with tab2:
-            st.info(f"🔒 Tempo de contribuição estimado na prévia: **{faixa_tempo_previa}**. Para saber o total exato em anos, meses e dias e o detalhamento pré/pós-reforma, libere o Dossiê Completo ou um dos Planos.")
+            st.info(f"🔒 Tempo de contribuição estimado na prévia: **{faixa_tempo_previa}**. Para saber o total exato em anos, meses e dias e o detalhamento pré/pós-reforma, crie sua conta e libere o Dossiê Avulso ou um dos Planos.")
         with tab3:
             st.info(msg_bloqueio_servico)
         with tab4:
@@ -2514,66 +2464,65 @@ if tem_auditoria:
                 use_container_width=True,
             )
 
-if mostrar_valores_e_planos:
-    if email_logado:
-        cta_avulso_html = f'<a href="{link_avulso_atual}" target="_blank" class="plan-cta cta-outline">⚡ Liberar Dossiê (Pix ou Cartão)</a>'
-        cta_passes_html = f'<a href="{link_7d_atual}" target="_blank" class="plan-cta cta-gold">⚡ Passe 7 Dias — R$ 39,90 (Pix/Cartão)</a><a href="{link_30d_atual}" target="_blank" class="plan-cta cta-gold-outline">👑 Passe 30 Dias — R$ 69,90 (Pix/Cartão)</a>'
-    else:
-        cta_avulso_html = '<a href="?abrir_conta=1#topo-pagina" target="_self" class="plan-cta cta-outline">🔐 Criar Conta Grátis para Pagar</a>'
-        cta_passes_html = '<a href="?abrir_conta=1#topo-pagina" target="_self" class="plan-cta cta-gold">🔐 Criar Conta Grátis para Pagar</a>'
+if email_logado:
+    cta_avulso_html = f'<a href="{link_avulso_atual}" target="_blank" class="plan-cta cta-outline">⚡ Liberar Dossiê (Pix ou Cartão)</a>'
+    cta_passes_html = f'<a href="{link_7d_atual}" target="_blank" class="plan-cta cta-gold">⚡ Passe 7 Dias — R$ 39,90 (Pix/Cartão)</a><a href="{link_30d_atual}" target="_blank" class="plan-cta cta-gold-outline">👑 Passe 30 Dias — R$ 69,90 (Pix/Cartão)</a>'
+else:
+    cta_avulso_html = '<a href="?abrir_conta=1#topo-pagina" target="_self" class="plan-cta cta-outline">🔐 Criar Conta Grátis para Pagar</a>'
+    cta_passes_html = '<a href="?abrir_conta=1#topo-pagina" target="_self" class="plan-cta cta-gold">🔐 Criar Conta Grátis para Pagar</a>'
 
-    st.markdown(f"""
-    <div style="font-size: 1.05rem; font-weight: 700; color: #0F293A; margin-top: 0.9rem;">💎 Escolha o Plano Ideal (Liberação Automática via Pix ou Cartão)</div>
-    <div class="pricing-grid">
-        <div class="plan-card">
-            <div>
-                <div class="plan-top"><span class="plan-name" style="color:#0F293A;">Diagnóstico Inicial</span></div>
-                <div class="plan-price" style="color:#0F293A;">Grátis <span>/ prévia</span></div>
-                <div class="dossie-pill-hint">✦ Teste antes com seu PDF</div>
-                <ul class="plan-list" style="color:#334155;">
-                    <li>✅ Tempo de contribuição INSS estimado e Informações básicas das empresas</li>
-                    <li>✅ Contagem de vínculos e alertas detectados</li>
-                    <li>❌ Tempo exato, datas, indicadores, 6 serviços e PDF/Excel</li>
-                </ul>
-            </div>
-            <div style="text-align:center; font-size:0.78rem; color:#64748B; font-weight:600; padding:0.45rem; background:#F1F5F9; border-radius:6px;">Ativo — Envie seu PDF acima</div>
+st.markdown(f"""
+<div style="font-size: 1.05rem; font-weight: 700; color: #0F293A; margin-top: 0.9rem;">💎 Escolha o Plano Ideal (Liberação Automática via Pix ou Cartão)</div>
+<div class="pricing-grid">
+    <div class="plan-card">
+        <div>
+            <div class="plan-top"><span class="plan-name" style="color:#0F293A;">Diagnóstico Inicial</span></div>
+            <div class="plan-price" style="color:#0F293A;">Grátis <span>/ prévia</span></div>
+            <div class="dossie-pill-hint">✦ Teste antes com seu PDF</div>
+            <ul class="plan-list" style="color:#334155;">
+                <li>✅ Tempo de contribuição INSS estimado e Informações básicas das empresas</li>
+                <li>✅ Contagem de vínculos e alertas detectados</li>
+                <li>❌ Tempo exato, datas, indicadores, 6 serviços e PDF/Excel</li>
+            </ul>
         </div>
-        <div class="plan-card">
-            <div>
-                <div class="plan-top"><span class="plan-name" style="color:#0F293A;">Dossiê Completo Avulso</span></div>
-                <div class="plan-price" style="color:#0F293A;">{preco_avulso_txt} <span>/ único</span></div>
-                <div class="dossie-pill-hint">✦ Raio-X completo antes do pedido</div>
-                <ul class="plan-list" style="color:#334155;">
-                    <li>✅ Plano de ação (como corrigir erros no Meu INSS)</li>
-                    <li>✅ Cálculo RMI (1994–2026), Especial e PCD</li>
-                    <li>✅ Download PDF Executivo + Planilha Excel</li>
-                </ul>
-            </div>
-            {cta_avulso_html}
+        <div style="text-align:center; font-size:0.78rem; color:#64748B; font-weight:600; padding:0.45rem; background:#F1F5F9; border-radius:6px;">Ativo — Envie seu PDF acima</div>
+    </div>
+    <div class="plan-card">
+        <div>
+            <div class="plan-top"><span class="plan-name" style="color:#0F293A;">Dossiê Completo Avulso</span></div>
+            <div class="plan-price" style="color:#0F293A;">{preco_avulso_txt} <span>/ único</span></div>
+            <div class="dossie-pill-hint">✦ Raio-X completo antes do pedido</div>
+            <ul class="plan-list" style="color:#334155;">
+                <li>✅ Plano de ação (como corrigir erros no Meu INSS)</li>
+                <li>✅ Cálculo RMI (1994–2026), Especial e PCD</li>
+                <li>✅ Download PDF Executivo + Planilha Excel</li>
+            </ul>
         </div>
-        <div class="plan-card featured">
-            <div>
-                <div class="plan-top">
-                    <span class="plan-name">Passe Ilimitado</span>
-                    <span class="plan-badge">Mais Escolhido</span>
-                </div>
-                <div class="plan-price" style="color:#F3D06B;">R$ 39,90 <span>/ 7d ou R$ 69,90 / 30d</span></div>
-                <div class="dossie-pill-hint">✦ Simulações ilimitadas</div>
-                <ul class="plan-list" style="color:#E2E8F0;">
-                    <li>✅ <strong>Simulações e PDFs/Excel ilimitados</strong></li>
-                    <li>✅ Teste cenários (PCD, Especial, futuro)</li>
-                    <li>✅ Inclua CNIS de familiares ou clientes no mesmo passe</li>
-                </ul>
+        {cta_avulso_html}
+    </div>
+    <div class="plan-card featured">
+        <div>
+            <div class="plan-top">
+                <span class="plan-name">Passe Ilimitado</span>
+                <span class="plan-badge">Mais Escolhido</span>
             </div>
-            <div>
-                {cta_passes_html}
-            </div>
+            <div class="plan-price" style="color:#F3D06B;">R$ 39,90 <span>/ 7d ou R$ 69,90 / 30d</span></div>
+            <div class="dossie-pill-hint">✦ Simulações ilimitadas</div>
+            <ul class="plan-list" style="color:#E2E8F0;">
+                <li>✅ <strong>Simulações e PDFs/Excel ilimitados</strong></li>
+                <li>✅ Teste cenários (PCD, Especial, futuro)</li>
+                <li>✅ Inclua CNIS de familiares ou clientes no mesmo passe</li>
+            </ul>
+        </div>
+        <div>
+            {cta_passes_html}
         </div>
     </div>
-    <div style="background-color:#EFF6FF; border:1px solid #BFDBFE; border-left:4px solid #0F293A; color:#0F293A; padding:0.65rem 0.9rem; border-radius:8px; font-size:0.83rem; margin-bottom:0.8rem;">
-        💡 <strong>Liberação automática:</strong> Crie sua conta gratuita antes de pagar e conclua o Pix ou Cartão no Mercado Pago. A confirmação é automática (geralmente em poucos minutos, prazo máximo bancário de 1 hora) — clique em <strong>"🔄 Atualizar"</strong> na sua conta para conferir o saldo.
-    </div>
-    """, unsafe_allow_html=True)
+</div>
+<div style="background-color:#EFF6FF; border:1px solid #BFDBFE; border-left:4px solid #0F293A; color:#0F293A; padding:0.65rem 0.9rem; border-radius:8px; font-size:0.83rem; margin-bottom:0.8rem;">
+    💡 <strong>Liberação automática:</strong> Crie sua conta gratuita antes de pagar e conclua o Pix ou Cartão no Mercado Pago. A confirmação é automática (geralmente em poucos minutos, prazo máximo bancário de 1 hora) — clique em <strong>"🔄 Atualizar"</strong> na sua conta para conferir o saldo.
+</div>
+""", unsafe_allow_html=True)
 
 with st.expander("📋 O que está incluso nos 6 Módulos do Dossiê e por que não usar ChatGPT?", expanded=False):
     st.markdown("""
@@ -2624,158 +2573,32 @@ with st.expander("❓ Perguntas Frequentes (Dúvidas sobre CNIS, PCD, LGPD e Pla
     Sim. O processamento ocorre 100% em memória apenas durante a leitura. Nenhum PDF enviado fica gravado no disco do servidor.
     """)
 
-with st.expander("📚 Referência Rápida: Indicadores INSS, Regras de Aposentadoria e Dúvidas sobre o CNIS", expanded=False):
-    col_ref1, col_ref2, col_ref3 = st.columns(3)
-    with col_ref1:
-        st.info("**1. Pendências e Indicadores no Extrato**\n\nReferência sobre alertas como **PREC-MENOR-MIN**, **PEXT**, **IEAN**, **IREM-INDPEND** e vínculos sem data de encerramento.")
-    with col_ref2:
-        st.warning("**2. Regras PCD / TEA (LC 142/2013) e Transição**\n\nCritérios gerais de tempo de contribuição, deficiência/TEA pela **LC 142/2013**, conversão de tempo especial até 13/11/2019 e regras de transição.")
-    with col_ref3:
-        st.info("**3. Memória de Cálculo e Exportação**\n\nComo funciona a leitura do CNIS, o cálculo de RMI desde 07/1994 e a exportação dos relatórios em PDF e Excel.")
-
-    st.markdown("""
-    **O que significa PREC-MENOR-MIN no extrato CNIS?**
-    O indicador **PREC-MENOR-MIN** aponta que a contribuição recolhida naquele mês ficou abaixo do salário mínimo nacional vigente (comum em trabalho intermitente, trabalho parcial, MEI ou demissões no início do mês). Desde a Reforma da Previdência (EC 103/2019), competências abaixo do mínimo **não contam como tempo de contribuição nem carência**, a menos que o segurado faça o agrupamento de competências, utilize excedente de outro mês do mesmo ano ou pague o DARF de complementação.
-
-    **O que significa PEXT (Pendência de Vínculo Extemporâneo) no CNIS?**
-    O código **PEXT** indica que o vínculo empregatício ou a data de início/término foi incluído ou alterado fora do prazo legal pelo empregador (por exemplo, via GFIP ou eSocial retroativo). O INSS bloqueia automaticamente o cômputo desse período até que o segurado apresente provas contemporâneas como Carteira de Trabalho (CTPS), ficha de registro, contracheques ou extrato analítico do FGTS.
-
-    **O que significa IEAN no CNIS e como ele aumenta o tempo de aposentadoria?**
-    A sigla **IEAN** significa *Indicador de Exposição a Agentes Nocivos*. Quando aparece no CNIS, sinaliza que a empresa informou exposição a agentes insalubres, químicos, físicos ou biológicos (códigos GFIP 01 a 04). Para períodos trabalhados até **13/11/2019**, esse tempo especial pode ser convertido em tempo comum com acréscimo de **40% para homens (fator 1.4)** e **20% para mulheres (fator 1.2)**, mediante apresentação do PPP (Perfil Profissiográfico Previdenciário).
-
-    **O que significam IREM-INDPEND, PREM-FAP e vínculo sem data fim no CNIS?**
-    * **IREM-INDPEND:** Indica remuneração com indicador de pendência — o salário aparece no extrato, mas pode ser ignorado no cálculo da média se não for comprovado.
-    * **PREM-FAP:** Remuneração informada acima do teto previdenciário ou com divergência de recolhimento patronal, exigindo conferência no cálculo da RMI.
-    * **Vínculo sem data de encerramento (Data Fim em branco):** Quando o empregador não enviou a baixa no eSocial/CAGED, o sistema do INSS pode travar a análise do tempo total até que a baixa seja comprovada com CTPS ou TRCT.
-
-    **Como funciona a aposentadoria da Pessoa com Deficiência ou TEA (LC 142/2013)?**
-    Segurados com deficiência física, sensorial, intelectual ou **Transtorno do Espectro Autista (TEA)** possuem regras próprias pela **LC 142/2013**, sem exigência de idade mínima na modalidade por tempo de contribuição e com cálculo mais vantajoso (**100% da média dos 80% maiores salários** desde julho de 1994, sem aplicação do redutor de 60% + 2% da Reforma):
-    * **Grau Leve (ex.: TEA Nível 1):** 33 anos de contribuição (homem) ou 28 anos (mulher).
-    * **Grau Moderado:** 29 anos de contribuição (homem) ou 24 anos (mulher).
-    * **Grau Grave:** 25 anos de contribuição (homem) ou 20 anos (mulher).
-    * **Por Idade PCD:** 60 anos (homem) ou 55 anos (mulher), com mínimo de 15 anos de contribuição na condição de pessoa com deficiência.
-
-    **Como funcionam as regras de transição e o cálculo de RMI desde julho de 1994?**
-    Para quem já contribuía antes de 13/11/2019, a auditoria projeta a elegibilidade nas regras vigentes e apura a média salarial atualizada monetariamente desde 07/1994 com aplicação do teto vigente e exportação em PDF e Excel:
-    * **Regra de Pontos:** Soma da idade com o tempo líquido de contribuição (mínimo de 35 anos de contribuição para homens e 30 anos para mulheres).
-    * **Idade Mínima Progressiva:** Exige 35 anos de contribuição (homem) ou 30 anos (mulher) somados à idade mínima progressiva anual.
-    * **Pedágio de 50% e Pedágio de 100%:** Aplicáveis a quem estava a menos de 2 anos de se aposentar em 2019 (50%) ou para quem busca escapar do fator previdenciário com integralidade da média (100%).
-    * **Aposentadoria por Idade Urbana:** 65 anos para homens e 62 anos para mulheres, com no mínimo 15 anos de contribuição e 180 meses de carência.
-
-    **Como baixar o extrato CNIS completo no Meu INSS para fazer a auditoria?**
-    Acesse o aplicativo ou site **Meu INSS** com sua conta Gov.br, toque em **"Extratos e Comprovantes"** → **"Extrato de Contribuições (CNIS)"**, role até o final da página, clique em **"Baixar Documento"** e selecione obrigatoriamente a opção **"Vínculos, Contribuições e Remunerações"** em PDF.
-
-    **Como o sistema trata vínculos concomitantes (dois empregos ao mesmo tempo)?**
-    Quando o segurado trabalha em duas empresas simultaneamente, o tempo corrido não é contado em dobro (dias sobrepostos são descontados para apurar o tempo líquido real), mas as **remunerações concomitantes são somadas** mês a mês até o limite do teto previdenciário vigente, aumentando o valor final da aposentadoria.
-    """)
-
-st.markdown("""
-<div style="margin: 1rem 0 0.4rem 0; padding: 0.75rem 1rem; background: #F8FAFC; border: 1px solid #E2E8F0; border-left: 4px solid #C59B27; border-radius: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; font-size: 0.82rem; color: #334155;">
-    <div>
-        Desenvolvido e mantido por <strong style="color: #0F293A;">Neivaldo Sá</strong> — projeto <strong>Inteligência Previdenciária &amp; Auditoria</strong>.
+st.markdown(
+    """
+<div style="text-align:center; color:#475569; font-size:0.82rem; margin:1.8rem auto 4.5rem auto; padding:1.1rem 1rem 0.5rem 1rem; max-width:860px; border-top:1px solid #CBD5E1; line-height:1.6;">
+    <div style="color:#0F293A; font-weight:700; font-size:0.86rem; margin-bottom:2px;">
+        Inteligência Previdenciária & Auditoria · Idealizado e desenvolvido por Neivaldo Barbosa de Sá
     </div>
-    <div style="display: flex; flex-wrap: wrap; gap: 0.85rem; align-items: center; font-weight: 700;">
-        <a href="https://www.linkedin.com/in/neivaldo-barbosa-de-s%C3%A1-4867ba33" target="_blank" rel="noopener noreferrer" style="color: #0F293A; text-decoration: none;">🔗 LinkedIn</a>
-        <a href="https://youtube.com/@inteligenciaprevidenciaria?si=tkod5mz26BJOcpkB" target="_blank" rel="noopener noreferrer" style="color: #0F293A; text-decoration: none;">▶️ YouTube (@inteligenciaprevidenciaria)</a>
+    <div style="color:#64748B; font-size:0.79rem; margin-bottom:0.75rem;">
+        Automação, análise de dados e otimização de processos aplicados à revisão previdenciária.
+    </div>
+    <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-bottom:0.9rem;">
+        <a href="https://www.youtube.com/@inteligenciaprevidenciaria" target="_blank" rel="noopener noreferrer"
+           style="color:#0F293A; background:#F8FAFC; border:1px solid #CBD5E1; padding:5px 14px; border-radius:20px; text-decoration:none; font-size:0.78rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+            <span style="color:#DC2626;">▶</span> Canal no YouTube
+        </a>
+        <a href="https://www.linkedin.com/in/neivaldo-barbosa-de-s%C3%A1-4867ba33/" target="_blank" rel="noopener noreferrer"
+           style="color:#0F293A; background:#F8FAFC; border:1px solid #C59B27; padding:5px 14px; border-radius:20px; text-decoration:none; font-size:0.78rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+            <span style="color:#0A66C2; font-weight:900;">in</span> LinkedIn · Projetos & Otimização
+        </a>
+    </div>
+    <div style="font-size:0.76rem; color:#64748B;">
+        Ferramenta privada e independente de auditoria previdenciária. Não possuímos vínculo com o INSS ou órgãos governamentais.
     </div>
 </div>
-""", unsafe_allow_html=True)
-
-components.html("""
-<script>
-  var _timerAltura = null;
-  var _ultimaAlturaEnviada = 0;
-
-  function limparRodapeENotificarAltura() {
-    try {
-      var doc = window.parent.document;
-      if (!doc || !doc.body) return;
-
-      var seletoresOcultar = [
-        'footer',
-        '[data-testid="stBottom"]',
-        '[data-testid="stBottomBlockContainer"]',
-        '[data-testid="stToolbarActions"]',
-        '[data-testid="stDecoration"]',
-        '[data-testid="stStatusWidget"]',
-        '[data-testid="stAppDeployButton"]',
-        '[class*="viewerBadge"]',
-        '[class*="StatusWidget"]'
-      ];
-      seletoresOcultar.forEach(function(sel) {
-        doc.querySelectorAll(sel).forEach(function(el) {
-          el.style.setProperty('display', 'none', 'important');
-          el.style.setProperty('visibility', 'hidden', 'important');
-          el.style.setProperty('height', '0px', 'important');
-          el.style.setProperty('max-height', '0px', 'important');
-          el.style.setProperty('min-height', '0px', 'important');
-          el.style.setProperty('margin', '0px', 'important');
-          el.style.setProperty('padding', '0px', 'important');
-        });
-      });
-
-      doc.querySelectorAll('a, button, div, span').forEach(function(el) {
-        var txt = (el.textContent || '').trim();
-        if (txt === 'Built with Streamlit' || txt === 'Fullscreen' || txt.indexOf('Built with Streamlit') === 0) {
-          el.style.setProperty('display', 'none', 'important');
-          el.style.setProperty('visibility', 'hidden', 'important');
-          var pai = el.parentElement;
-          if (pai && pai.children.length === 1 && !pai.closest('.block-container') && !pai.closest('section[data-testid="stSidebar"]')) {
-            pai.style.setProperty('display', 'none', 'important');
-            pai.style.setProperty('height', '0px', 'important');
-          }
-        }
-      });
-
-      var scrollY = window.parent.scrollY || window.parent.pageYOffset || 0;
-      var maxBottom = 0;
-
-      var blockContainer = doc.querySelector('.block-container');
-      if (blockContainer) {
-        var filhosVisiveis = Array.from(blockContainer.children).filter(function(child) {
-          var estilo = window.parent.getComputedStyle(child);
-          return estilo.display !== 'none' && estilo.visibility !== 'hidden' && child.offsetHeight > 0;
-        });
-        var ultimoFilho = filhosVisiveis.length ? filhosVisiveis[filhosVisiveis.length - 1] : blockContainer;
-        var rectMain = ultimoFilho.getBoundingClientRect();
-        maxBottom = Math.max(maxBottom, rectMain.bottom + scrollY);
-      }
-
-      var sideEl = doc.querySelector('section[data-testid="stSidebar"]');
-      if (sideEl && window.parent.innerWidth > 768) {
-        var sideContent = sideEl.querySelector('div[data-testid="stSidebarUserContent"]') || sideEl.firstElementChild || sideEl;
-        var rectSide = sideContent.getBoundingClientRect();
-        maxBottom = Math.max(maxBottom, rectSide.bottom + scrollY);
-      }
-
-      var altura = Math.ceil(maxBottom + 16);
-      if (altura > 320 && Math.abs(altura - _ultimaAlturaEnviada) > 8) {
-        _ultimaAlturaEnviada = altura;
-        window.parent.postMessage({ type: 'STREAMLIT_HEIGHT', height: altura }, '*');
-      }
-    } catch (e) {}
-  }
-
-  function agendarMedicaoAltura() {
-    if (_timerAltura) clearTimeout(_timerAltura);
-    _timerAltura = setTimeout(limparRodapeENotificarAltura, 220);
-  }
-
-  agendarMedicaoAltura();
-  setTimeout(limparRodapeENotificarAltura, 600);
-  setTimeout(limparRodapeENotificarAltura, 1500);
-
-  if (window.parent && window.parent.document && window.parent.document.body && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(agendarMedicaoAltura).observe(
-      window.parent.document.body,
-      { childList: true, subtree: true }
-    );
-  }
-  if (window.parent) {
-    window.parent.addEventListener('resize', agendarMedicaoAltura);
-  }
-</script>
-""", height=0, width=0)
+""",
+    unsafe_allow_html=True,
+)
 
 if st.session_state.get("gaveta_ia_aberta"):
     with st.container(key="caixa_lateral_inss"):
