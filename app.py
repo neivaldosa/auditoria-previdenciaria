@@ -1117,15 +1117,25 @@ st.markdown("""
         text-align: center;
     }
 
-    #MainMenu {visibility: hidden;}
-    [data-testid="stToolbar"] {display: none !important;}
-    [data-testid="stDecoration"] {display: none !important;}
-    [data-testid="stStatusWidget"] {display: none !important;}
-    [class^="viewerBadge_"] {display: none !important;}
-    div[class*="StatusWidget"] {display: none !important;}
-
-    footer {visibility: hidden;}
-    header {visibility: hidden;}
+    #MainMenu,
+    footer,
+    header,
+    [data-testid="stToolbar"],
+    [data-testid="stDecoration"],
+    [data-testid="stStatusWidget"],
+    [data-testid="stAppDeployButton"],
+    [data-testid="stBottom"],
+    [class^="viewerBadge_"],
+    [class*="viewerBadge"],
+    [class*="stActionButton"],
+    div[class*="StatusWidget"] {
+        display: none !important;
+        visibility: hidden !important;
+        height: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
 
     div[data-testid="stColumn"]:nth-of-type(3) a[data-testid="stBaseLinkButton-secondary"] {
         background-color: #25D366 !important;
@@ -1137,9 +1147,16 @@ st.markdown("""
         background-color: #1EBE5D !important;
     }
 
+    .stApp,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"] {
+        min-height: auto !important;
+    }
+
     .block-container {
         padding-top: 1.1rem !important;
-        padding-bottom: 1rem !important;
+        padding-bottom: 0.75rem !important;
+        min-height: auto !important;
         max-width: 1180px !important;
         margin: 0 auto !important;
     }
@@ -1177,7 +1194,7 @@ st.markdown("""
             padding-top: 0.5rem !important;
             padding-left: 0.7rem !important;
             padding-right: 0.7rem !important;
-            padding-bottom: 6.5rem !important;
+            padding-bottom: 5.2rem !important;
             max-width: 100% !important;
         }
     }
@@ -1692,7 +1709,7 @@ st.markdown("""
 
     .floating-container {
         position: fixed;
-        bottom: 72px;
+        bottom: 20px;
         right: 18px;
         display: flex;
         flex-direction: column;
@@ -1868,7 +1885,7 @@ st.markdown("""
             padding: 0.45rem 0.65rem !important;
         }
         .floating-container {
-            bottom: 68px !important;
+            bottom: 20px !important;
             right: 12px !important;
             gap: 6px !important;
         }
@@ -2638,8 +2655,6 @@ with st.expander("📚 Referência Rápida: Indicadores INSS, Regras de Aposenta
     Quando o segurado trabalha em duas empresas simultaneamente, o tempo corrido não é contado em dobro (dias sobrepostos são descontados para apurar o tempo líquido real), mas as **remunerações concomitantes são somadas** mês a mês até o limite do teto previdenciário vigente, aumentando o valor final da aposentadoria.
     """)
 
-st.markdown('<div style="height: 0.75rem;"></div>', unsafe_allow_html=True)
-
 components.html("""
 <script>
   function notificarAltura() {
@@ -2647,15 +2662,20 @@ components.html("""
       var doc = window.parent.document;
       var mainBlock = doc.querySelector('[data-testid="stAppViewBlockContainer"]') || doc.querySelector('.block-container');
       if (mainBlock) {
-        var altura = Math.ceil(mainBlock.scrollHeight + mainBlock.offsetTop + 16);
-        window.parent.parent.postMessage({ type: 'STREAMLIT_HEIGHT', height: altura }, '*');
+        var rect = mainBlock.getBoundingClientRect();
+        var altura = Math.ceil(rect.bottom + (window.parent.scrollY || 0) + 12);
+        if (altura > 250) {
+          window.parent.postMessage({ type: 'STREAMLIT_HEIGHT', height: altura }, '*');
+        }
       }
     } catch (e) {}
   }
   notificarAltura();
-  setTimeout(notificarAltura, 400);
-  setTimeout(notificarAltura, 1200);
-  new MutationObserver(notificarAltura).observe(window.parent.document.body, { childList: true, subtree: true, attributes: true });
+  setTimeout(notificarAltura, 250);
+  setTimeout(notificarAltura, 800);
+  if (window.parent && window.parent.document && window.parent.document.body) {
+    new MutationObserver(notificarAltura).observe(window.parent.document.body, { childList: true, subtree: true, attributes: true });
+  }
 </script>
 """, height=0, width=0)
 
