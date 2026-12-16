@@ -2592,16 +2592,16 @@ with st.expander("❓ Perguntas Frequentes (Dúvidas sobre CNIS, PCD, LGPD e Pla
     **Meus dados pessoais e meu CNIS estão seguros (LGPD)?**
     Sim. O processamento ocorre 100% em memória apenas durante a leitura. Nenhum PDF enviado fica gravado no disco do servidor.
     """)
-st.markdown('<div style="height: 0.6rem;"></div>', unsafe_allow_html=True)
-        col_ref1, col_ref2, col_ref3 = st.columns(3)
-        with col_ref1:
+    st.markdown('<div style="height: 0.6rem;"></div>', unsafe_allow_html=True)
+    col_ref1, col_ref2, col_ref3 = st.columns(3)
+    with col_ref1:
             st.info("**1. Pendências e Indicadores no Extrato**\n\nReferência sobre alertas como **PREC-MENOR-MIN**, **PEXT**, **IEAN**, **IREM-INDPEND** e vínculos sem data de encerramento.")
-        with col_ref2:
+    with col_ref2:
             st.warning("**2. Regras PCD / TEA (LC 142/2013) e Transição**\n\nCritérios gerais de tempo de contribuição, deficiência/TEA pela **LC 142/2013**, conversão de tempo especial até 13/11/2019 e regras de transição.")
-        with col_ref3:
+    with col_ref3:
             st.info("**3. Memória de Cálculo e Exportação**\n\nComo funciona a leitura do CNIS, o cálculo de RMI desde 07/1994 e a exportação dos relatórios em PDF e Excel.")
 
-        st.markdown("""
+    st.markdown("""
 ---
 ### Referência Rápida: Indicadores INSS, Regras de Aposentadoria e Dúvidas sobre o CNIS
 
