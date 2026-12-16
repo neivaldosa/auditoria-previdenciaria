@@ -612,6 +612,7 @@ if st.session_state.get("modo_redefinir_senha"):
         st.rerun()
     st.stop()
 
+
 def _renderizar_bloco_esqueci_senha(sufixo_key: str):
     url_base = globals().get("URL_APP", "https://inteligenciaprevidenciaria.com.br")
     with st.expander("Esqueci minha senha", expanded=False):
@@ -659,6 +660,7 @@ PLANOS = {
         "valor": 69.90,
     },
 }
+
 
 @st.cache_data(ttl=1800, show_spinner=False)
 def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
@@ -719,6 +721,7 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
     except urllib.error.HTTPError as e:
         detalhe = e.read().decode("utf-8", errors="ignore")
         raise RuntimeError(f"HTTP {e.code}: {detalhe}")
+
 
 def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fallback: str) -> str:
     if not email_usuario:
@@ -967,6 +970,8 @@ if "abrir_acesso_mobile" not in st.session_state:
     st.session_state["abrir_acesso_mobile"] = False
 if "gaveta_ia_aberta" not in st.session_state:
     st.session_state["gaveta_ia_aberta"] = False
+if "revelar_preco_dossie" not in st.session_state:
+    st.session_state["revelar_preco_dossie"] = False
 if "mensagens_ia" not in st.session_state:
     st.session_state["mensagens_ia"] = [
         {
@@ -2116,7 +2121,7 @@ st.markdown(
     """
     <div class="mobile-video-card">
         <div class="mobile-video-title">📱 Veja como usar pelo celular (Passo a Passo)</div>
-        <div class="mobile-video-sub">Assista ao vídeo rápido antes de escolher seu plano ou liberar o dossiê.</div>
+        <div class="mobile-video-sub">Assista ao vídeo rápido antes de ver seu diagnóstico ou liberar o dossiê.</div>
         <div class="mobile-video-wrapper">
             <iframe
                 src="https://www.youtube-nocookie.com/embed/J_jjl1Tk3dc?rel=0&modestbranding=1"
@@ -2191,7 +2196,10 @@ if arquivo_pdf is not None:
                 "bytes_excel": bytes_excel,
             }
 
-if "resultado_auditoria" in st.session_state:
+tem_auditoria = "resultado_auditoria" in st.session_state
+mostrar_valores_e_planos = modo_pago or (tem_auditoria and st.session_state.get("revelar_preco_dossie", False))
+
+if tem_auditoria:
     res = st.session_state["resultado_auditoria"]
     parecer_texto = res["parecer_texto"]
     abas = res["abas"]
@@ -2240,7 +2248,7 @@ if "resultado_auditoria" in st.session_state:
                 itens_p = [p.strip() for p in pend_bruta.split("|") if p.strip()]
             else:
                 qtd_p = len([p.strip() for p in pend_bruta.split("|") if p.strip()])
-                itens_p = [f"🚨 {qtd_p} pendência(s) / requisito(s) em vermelho — desbloqueie no Dossiê ou Plano"]
+                itens_p = [f"🚨 {qtd_p} pendência(s) / requisito(s) em vermelho — veja no Dossiê Completo"]
             itens_html = "".join(f'<div class="apos-pend-item">• {ip}</div>' for ip in itens_p)
             cards_apos_html.append(textwrap.dedent(f"""
 <div class="apos-card">
@@ -2277,7 +2285,18 @@ if "resultado_auditoria" in st.session_state:
                 "podem <strong>reduzir o valor do seu benefício no INSS</strong> se não forem conferidos antes do pedido."
             )
 
-        if email_logado:
+        if not st.session_state.get("revelar_preco_dossie"):
+            st.markdown(textwrap.dedent(f"""
+<div class="alert-red-box">
+<div class="alert-red-badge">🚨 Diagnóstico Prévio Concluído</div>
+<div class="alert-red-title">{titulo_alerta_red}</div>
+<p class="alert-red-text">{corpo_alerta_red}</p>
+</div>
+""").strip(), unsafe_allow_html=True)
+            if st.button("🔓 Ver Opções de Liberação do Dossiê Completo", type="primary", use_container_width=True, key="btn_revelar_preco_pos_previa"):
+                st.session_state["revelar_preco_dossie"] = True
+                st.rerun()
+        elif email_logado:
             st.markdown(textwrap.dedent(f"""
 <div class="alert-red-box">
 <div class="alert-red-badge">🚨 Alerta Crítico no Extrato CNIS</div>
@@ -2307,18 +2326,17 @@ if "resultado_auditoria" in st.session_state:
         st.caption(
             "Mostramos apenas o primeiro nome de cada empregador localizado. "
             "Datas de admissão e demissão, dias totais, dias pré-reforma, potencial especial, status da auditoria e indicadores "
-            "são exibidos após o cadastro e a liberação do Dossiê ou Plano."
+            "são exibidos após a liberação do Dossiê ou Plano."
         )
         for idx_emp, nome_curto in enumerate(nomes_empresas_previa, start=1):
-            st.markdown(f"- **{idx_emp}. {nome_curto}** — *Dados completos bloqueados (libere no dossiê ou plano)*")
+            st.markdown(f"- **{idx_emp}. {nome_curto}** — *Dados completos bloqueados na prévia*")
 
         st.markdown("---")
         st.markdown("### 🔒 Os 6 Serviços Completos da Sua Auditoria")
         msg_bloqueio_servico = (
-            f"🔒 Conteúdo bloqueado nesta prévia. Para visualizar esta análise completa — incluindo tempo exato de contribuição, "
-            f"datas de admissão/demissão, dias totais, dias pré-reforma, potencial especial, status da auditoria, indicadores "
-            f"e downloads em PDF + Excel — efetue o cadastro gratuito e adquira o "
-            f"**Dossiê Avulso ({preco_avulso_txt})** ou um dos **Planos (Passe 7 Dias ou Passe 30 Dias)**."
+            "🔒 Conteúdo bloqueado nesta prévia. Para visualizar esta análise completa — incluindo tempo exato de contribuição, "
+            "datas de admissão/demissão, dias totais, dias pré-reforma, potencial especial, status da auditoria, indicadores "
+            "e downloads em PDF + Excel — libere o **Dossiê Completo Avulso** ou um dos **Planos (Passe 7 Dias ou Passe 30 Dias)**."
         )
 
         tab0, tab1, tab2, tab3, tab4, tab5 = st.tabs([
@@ -2336,12 +2354,12 @@ if "resultado_auditoria" in st.session_state:
                 st.error(
                     f"🚨 **ATENÇÃO: {qtd_alertas} pendência(s) encontrada(s) nos seus vínculos!** "
                     "O detalhamento de cada vínculo com erro, datas de admissão/demissão, indicadores ocultos do INSS e o plano de ação "
-                    f"para regularizar estão bloqueados. Crie sua conta gratuita e adquira o **Dossiê Avulso ({preco_avulso_txt})** ou um dos **Planos**."
+                    "para regularizar estão bloqueados nesta prévia."
                 )
             else:
                 st.info(msg_bloqueio_servico)
         with tab2:
-            st.info(f"🔒 Tempo de contribuição estimado na prévia: **{faixa_tempo_previa}**. Para saber o total exato em anos, meses e dias e o detalhamento pré/pós-reforma, crie sua conta e libere o Dossiê Avulso ou um dos Planos.")
+            st.info(f"🔒 Tempo de contribuição estimado na prévia: **{faixa_tempo_previa}**. Para saber o total exato em anos, meses e dias e o detalhamento pré/pós-reforma, libere o Dossiê Completo ou um dos Planos.")
         with tab3:
             st.info(msg_bloqueio_servico)
         with tab4:
@@ -2464,65 +2482,66 @@ if "resultado_auditoria" in st.session_state:
                 use_container_width=True,
             )
 
-if email_logado:
-    cta_avulso_html = f'<a href="{link_avulso_atual}" target="_blank" class="plan-cta cta-outline">⚡ Liberar Dossiê (Pix ou Cartão)</a>'
-    cta_passes_html = f'<a href="{link_7d_atual}" target="_blank" class="plan-cta cta-gold">⚡ Passe 7 Dias — R$ 39,90 (Pix/Cartão)</a><a href="{link_30d_atual}" target="_blank" class="plan-cta cta-gold-outline">👑 Passe 30 Dias — R$ 69,90 (Pix/Cartão)</a>'
-else:
-    cta_avulso_html = '<a href="?abrir_conta=1#topo-pagina" target="_self" class="plan-cta cta-outline">🔐 Criar Conta Grátis para Pagar</a>'
-    cta_passes_html = '<a href="?abrir_conta=1#topo-pagina" target="_self" class="plan-cta cta-gold">🔐 Criar Conta Grátis para Pagar</a>'
+if mostrar_valores_e_planos:
+    if email_logado:
+        cta_avulso_html = f'<a href="{link_avulso_atual}" target="_blank" class="plan-cta cta-outline">⚡ Liberar Dossiê (Pix ou Cartão)</a>'
+        cta_passes_html = f'<a href="{link_7d_atual}" target="_blank" class="plan-cta cta-gold">⚡ Passe 7 Dias — R$ 39,90 (Pix/Cartão)</a><a href="{link_30d_atual}" target="_blank" class="plan-cta cta-gold-outline">👑 Passe 30 Dias — R$ 69,90 (Pix/Cartão)</a>'
+    else:
+        cta_avulso_html = '<a href="?abrir_conta=1#topo-pagina" target="_self" class="plan-cta cta-outline">🔐 Criar Conta Grátis para Pagar</a>'
+        cta_passes_html = '<a href="?abrir_conta=1#topo-pagina" target="_self" class="plan-cta cta-gold">🔐 Criar Conta Grátis para Pagar</a>'
 
-st.markdown(f"""
-<div style="font-size: 1.05rem; font-weight: 700; color: #0F293A; margin-top: 0.9rem;">💎 Escolha o Plano Ideal (Liberação Automática via Pix ou Cartão)</div>
-<div class="pricing-grid">
-    <div class="plan-card">
-        <div>
-            <div class="plan-top"><span class="plan-name" style="color:#0F293A;">Diagnóstico Inicial</span></div>
-            <div class="plan-price" style="color:#0F293A;">Grátis <span>/ prévia</span></div>
-            <div class="dossie-pill-hint">✦ Teste antes com seu PDF</div>
-            <ul class="plan-list" style="color:#334155;">
-                <li>✅ Tempo de contribuição INSS estimado e Informações básicas das empresas</li>
-                <li>✅ Contagem de vínculos e alertas detectados</li>
-                <li>❌ Tempo exato, datas, indicadores, 6 serviços e PDF/Excel</li>
-            </ul>
-        </div>
-        <div style="text-align:center; font-size:0.78rem; color:#64748B; font-weight:600; padding:0.45rem; background:#F1F5F9; border-radius:6px;">Ativo — Envie seu PDF acima</div>
-    </div>
-    <div class="plan-card">
-        <div>
-            <div class="plan-top"><span class="plan-name" style="color:#0F293A;">Dossiê Completo Avulso</span></div>
-            <div class="plan-price" style="color:#0F293A;">{preco_avulso_txt} <span>/ único</span></div>
-            <div class="dossie-pill-hint">✦ Raio-X completo antes do pedido</div>
-            <ul class="plan-list" style="color:#334155;">
-                <li>✅ Plano de ação (como corrigir erros no Meu INSS)</li>
-                <li>✅ Cálculo RMI (1994–2026), Especial e PCD</li>
-                <li>✅ Download PDF Executivo + Planilha Excel</li>
-            </ul>
-        </div>
-        {cta_avulso_html}
-    </div>
-    <div class="plan-card featured">
-        <div>
-            <div class="plan-top">
-                <span class="plan-name">Passe Ilimitado</span>
-                <span class="plan-badge">Mais Escolhido</span>
+    st.markdown(f"""
+    <div style="font-size: 1.05rem; font-weight: 700; color: #0F293A; margin-top: 0.9rem;">💎 Escolha o Plano Ideal (Liberação Automática via Pix ou Cartão)</div>
+    <div class="pricing-grid">
+        <div class="plan-card">
+            <div>
+                <div class="plan-top"><span class="plan-name" style="color:#0F293A;">Diagnóstico Inicial</span></div>
+                <div class="plan-price" style="color:#0F293A;">Grátis <span>/ prévia</span></div>
+                <div class="dossie-pill-hint">✦ Teste antes com seu PDF</div>
+                <ul class="plan-list" style="color:#334155;">
+                    <li>✅ Tempo de contribuição INSS estimado e Informações básicas das empresas</li>
+                    <li>✅ Contagem de vínculos e alertas detectados</li>
+                    <li>❌ Tempo exato, datas, indicadores, 6 serviços e PDF/Excel</li>
+                </ul>
             </div>
-            <div class="plan-price" style="color:#F3D06B;">R$ 39,90 <span>/ 7d ou R$ 69,90 / 30d</span></div>
-            <div class="dossie-pill-hint">✦ Simulações ilimitadas</div>
-            <ul class="plan-list" style="color:#E2E8F0;">
-                <li>✅ <strong>Simulações e PDFs/Excel ilimitados</strong></li>
-                <li>✅ Teste cenários (PCD, Especial, futuro)</li>
-                <li>✅ Inclua CNIS de familiares ou clientes no mesmo passe</li>
-            </ul>
+            <div style="text-align:center; font-size:0.78rem; color:#64748B; font-weight:600; padding:0.45rem; background:#F1F5F9; border-radius:6px;">Ativo — Envie seu PDF acima</div>
         </div>
-        <div>
-            {cta_passes_html}
+        <div class="plan-card">
+            <div>
+                <div class="plan-top"><span class="plan-name" style="color:#0F293A;">Dossiê Completo Avulso</span></div>
+                <div class="plan-price" style="color:#0F293A;">{preco_avulso_txt} <span>/ único</span></div>
+                <div class="dossie-pill-hint">✦ Raio-X completo antes do pedido</div>
+                <ul class="plan-list" style="color:#334155;">
+                    <li>✅ Plano de ação (como corrigir erros no Meu INSS)</li>
+                    <li>✅ Cálculo RMI (1994–2026), Especial e PCD</li>
+                    <li>✅ Download PDF Executivo + Planilha Excel</li>
+                </ul>
+            </div>
+            {cta_avulso_html}
+        </div>
+        <div class="plan-card featured">
+            <div>
+                <div class="plan-top">
+                    <span class="plan-name">Passe Ilimitado</span>
+                    <span class="plan-badge">Mais Escolhido</span>
+                </div>
+                <div class="plan-price" style="color:#F3D06B;">R$ 39,90 <span>/ 7d ou R$ 69,90 / 30d</span></div>
+                <div class="dossie-pill-hint">✦ Simulações ilimitadas</div>
+                <ul class="plan-list" style="color:#E2E8F0;">
+                    <li>✅ <strong>Simulações e PDFs/Excel ilimitados</strong></li>
+                    <li>✅ Teste cenários (PCD, Especial, futuro)</li>
+                    <li>✅ Inclua CNIS de familiares ou clientes no mesmo passe</li>
+                </ul>
+            </div>
+            <div>
+                {cta_passes_html}
+            </div>
         </div>
     </div>
-</div>
-<div style="background-color:#EFF6FF; border:1px solid #BFDBFE; border-left:4px solid #0F293A; color:#0F293A; padding:0.65rem 0.9rem; border-radius:8px; font-size:0.83rem; margin-bottom:0.8rem;">
-    💡 <strong>Liberação automática:</strong> Crie sua conta gratuita antes de pagar e conclua o Pix ou Cartão no Mercado Pago. A confirmação é automática (geralmente em poucos minutos, prazo máximo bancário de 1 hora) — clique em <strong>"🔄 Atualizar"</strong> na sua conta para conferir o saldo.
-</div>
-""", unsafe_allow_html=True)
+    <div style="background-color:#EFF6FF; border:1px solid #BFDBFE; border-left:4px solid #0F293A; color:#0F293A; padding:0.65rem 0.9rem; border-radius:8px; font-size:0.83rem; margin-bottom:0.8rem;">
+        💡 <strong>Liberação automática:</strong> Crie sua conta gratuita antes de pagar e conclua o Pix ou Cartão no Mercado Pago. A confirmação é automática (geralmente em poucos minutos, prazo máximo bancário de 1 hora) — clique em <strong>"🔄 Atualizar"</strong> na sua conta para conferir o saldo.
+    </div>
+    """, unsafe_allow_html=True)
 
 with st.expander("📋 O que está incluso nos 6 Módulos do Dossiê e por que não usar ChatGPT?", expanded=False):
     st.markdown("""
