@@ -1121,10 +1121,12 @@ st.markdown("""
     footer,
     header,
     [data-testid="stToolbar"],
+    [data-testid="stToolbarActions"],
     [data-testid="stDecoration"],
     [data-testid="stStatusWidget"],
     [data-testid="stAppDeployButton"],
     [data-testid="stBottom"],
+    [data-testid="stBottomBlockContainer"],
     [class^="viewerBadge_"],
     [class*="viewerBadge"],
     [class*="stActionButton"],
@@ -1132,9 +1134,12 @@ st.markdown("""
         display: none !important;
         visibility: hidden !important;
         height: 0 !important;
+        max-height: 0 !important;
         min-height: 0 !important;
         margin: 0 !important;
         padding: 0 !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
     }
 
     div[data-testid="stColumn"]:nth-of-type(3) a[data-testid="stBaseLinkButton-secondary"] {
@@ -1147,16 +1152,20 @@ st.markdown("""
         background-color: #1EBE5D !important;
     }
 
+    html,
+    body,
     .stApp,
     [data-testid="stAppViewContainer"],
-    [data-testid="stMain"] {
-        min-height: auto !important;
+    [data-testid="stMain"],
+    [data-testid="stMainBlockContainer"] {
+        min-height: 0 !important;
+        height: auto !important;
     }
 
     .block-container {
         padding-top: 1.1rem !important;
-        padding-bottom: 0.75rem !important;
-        min-height: auto !important;
+        padding-bottom: 0.5rem !important;
+        min-height: 0 !important;
         max-width: 1180px !important;
         margin: 0 auto !important;
     }
@@ -1164,6 +1173,8 @@ st.markdown("""
     section[data-testid="stSidebar"] {
         background: linear-gradient(180deg, #0F293A 0%, #16364D 100%) !important;
         border-right: 2px solid #C59B27 !important;
+        height: auto !important;
+        min-height: 0 !important;
     }
 
     @media (min-width: 769px) {
@@ -1177,6 +1188,9 @@ st.markdown("""
         section[data-testid="stSidebar"] > div {
             width: 315px !important;
             padding-top: 1.2rem !important;
+            padding-bottom: 0.5rem !important;
+            height: auto !important;
+            min-height: 0 !important;
         }
         [data-testid="stSidebarCollapseButton"],
         [data-testid="collapsedControl"] {
@@ -1194,7 +1208,7 @@ st.markdown("""
             padding-top: 0.5rem !important;
             padding-left: 0.7rem !important;
             padding-right: 0.7rem !important;
-            padding-bottom: 5.2rem !important;
+            padding-bottom: 4.5rem !important;
             max-width: 100% !important;
         }
     }
@@ -2657,24 +2671,73 @@ with st.expander("📚 Referência Rápida: Indicadores INSS, Regras de Aposenta
 
 components.html("""
 <script>
-  function notificarAltura() {
+  function limparRodapeENotificarAltura() {
     try {
       var doc = window.parent.document;
-      var mainBlock = doc.querySelector('[data-testid="stAppViewBlockContainer"]') || doc.querySelector('.block-container');
-      if (mainBlock) {
-        var rect = mainBlock.getBoundingClientRect();
-        var altura = Math.ceil(rect.bottom + (window.parent.scrollY || 0) + 12);
-        if (altura > 250) {
-          window.parent.postMessage({ type: 'STREAMLIT_HEIGHT', height: altura }, '*');
+      if (!doc || !doc.body) return;
+
+      var seletoresOcultar = [
+        'footer',
+        '[data-testid="stBottom"]',
+        '[data-testid="stBottomBlockContainer"]',
+        '[data-testid="stToolbarActions"]',
+        '[data-testid="stDecoration"]',
+        '[data-testid="stStatusWidget"]',
+        '[data-testid="stAppDeployButton"]',
+        '[class*="viewerBadge"]'
+      ];
+      seletoresOcultar.forEach(function(sel) {
+        doc.querySelectorAll(sel).forEach(function(el) {
+          el.style.setProperty('display', 'none', 'important');
+          el.style.setProperty('height', '0px', 'important');
+          el.style.setProperty('min-height', '0px', 'important');
+          el.style.setProperty('margin', '0px', 'important');
+          el.style.setProperty('padding', '0px', 'important');
+        });
+      });
+
+      doc.querySelectorAll('a, button, div, span').forEach(function(el) {
+        var txt = (el.textContent || '').trim();
+        if (txt === 'Built with Streamlit' || txt === 'Fullscreen' || txt.indexOf('Built with Streamlit') === 0) {
+          var host = el.closest('[data-testid]') || el;
+          if (host && !host.closest('[data-testid="stSidebar"]') && !host.closest('.block-container')) {
+            host.style.setProperty('display', 'none', 'important');
+            host.style.setProperty('height', '0px', 'important');
+          }
         }
+      });
+
+      var mainEl = doc.querySelector('[data-testid="stMain"]') || doc.querySelector('.block-container');
+      var sideEl = doc.querySelector('section[data-testid="stSidebar"]');
+      var maxBottom = 0;
+
+      if (mainEl) {
+        var filhos = mainEl.querySelectorAll('div[data-testid="stVerticalBlock"], .block-container');
+        var alvo = filhos.length ? filhos[filhos.length - 1] : mainEl;
+        var rectMain = alvo.getBoundingClientRect();
+        maxBottom = Math.max(maxBottom, rectMain.bottom + (window.parent.scrollY || 0));
+      }
+      if (sideEl && window.parent.innerWidth > 768) {
+        var rectSide = sideEl.getBoundingClientRect();
+        maxBottom = Math.max(maxBottom, rectSide.bottom + (window.parent.scrollY || 0));
+      }
+
+      var altura = Math.ceil(maxBottom + 6);
+      if (altura > 250) {
+        window.parent.postMessage({ type: 'STREAMLIT_HEIGHT', height: altura }, '*');
       }
     } catch (e) {}
   }
-  notificarAltura();
-  setTimeout(notificarAltura, 250);
-  setTimeout(notificarAltura, 800);
+
+  limparRodapeENotificarAltura();
+  setTimeout(limparRodapeENotificarAltura, 200);
+  setTimeout(limparRodapeENotificarAltura, 600);
+  setTimeout(limparRodapeENotificarAltura, 1500);
   if (window.parent && window.parent.document && window.parent.document.body) {
-    new MutationObserver(notificarAltura).observe(window.parent.document.body, { childList: true, subtree: true, attributes: true });
+    new MutationObserver(limparRodapeENotificarAltura).observe(
+      window.parent.document.body,
+      { childList: true, subtree: true, attributes: true }
+    );
   }
 </script>
 """, height=0, width=0)
