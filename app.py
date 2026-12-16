@@ -2671,6 +2671,9 @@ with st.expander("📚 Referência Rápida: Indicadores INSS, Regras de Aposenta
 
 components.html("""
 <script>
+  var _timerAltura = null;
+  var _ultimaAlturaEnviada = 0;
+
   function limparRodapeENotificarAltura() {
     try {
       var doc = window.parent.document;
@@ -2688,56 +2691,48 @@ components.html("""
       ];
       seletoresOcultar.forEach(function(sel) {
         doc.querySelectorAll(sel).forEach(function(el) {
-          el.style.setProperty('display', 'none', 'important');
-          el.style.setProperty('height', '0px', 'important');
-          el.style.setProperty('min-height', '0px', 'important');
-          el.style.setProperty('margin', '0px', 'important');
-          el.style.setProperty('padding', '0px', 'important');
-        });
-      });
-
-      doc.querySelectorAll('a, button, div, span').forEach(function(el) {
-        var txt = (el.textContent || '').trim();
-        if (txt === 'Built with Streamlit' || txt === 'Fullscreen' || txt.indexOf('Built with Streamlit') === 0) {
-          var host = el.closest('[data-testid]') || el;
-          if (host && !host.closest('[data-testid="stSidebar"]') && !host.closest('.block-container')) {
-            host.style.setProperty('display', 'none', 'important');
-            host.style.setProperty('height', '0px', 'important');
+          if (el.style.display !== 'none') {
+            el.style.setProperty('display', 'none', 'important');
+            el.style.setProperty('height', '0px', 'important');
+            el.style.setProperty('min-height', '0px', 'important');
+            el.style.setProperty('margin', '0px', 'important');
+            el.style.setProperty('padding', '0px', 'important');
           }
-        }
+        });
       });
 
       var mainEl = doc.querySelector('[data-testid="stMain"]') || doc.querySelector('.block-container');
       var sideEl = doc.querySelector('section[data-testid="stSidebar"]');
-      var maxBottom = 0;
 
-      if (mainEl) {
-        var filhos = mainEl.querySelectorAll('div[data-testid="stVerticalBlock"], .block-container');
-        var alvo = filhos.length ? filhos[filhos.length - 1] : mainEl;
-        var rectMain = alvo.getBoundingClientRect();
-        maxBottom = Math.max(maxBottom, rectMain.bottom + (window.parent.scrollY || 0));
-      }
-      if (sideEl && window.parent.innerWidth > 768) {
-        var rectSide = sideEl.getBoundingClientRect();
-        maxBottom = Math.max(maxBottom, rectSide.bottom + (window.parent.scrollY || 0));
-      }
+      var alturaMain = mainEl ? mainEl.scrollHeight : 0;
+      var alturaBody = doc.body ? doc.body.scrollHeight : 0;
+      var alturaSide = (sideEl && window.parent.innerWidth > 768) ? sideEl.scrollHeight : 0;
 
-      var altura = Math.ceil(maxBottom + 6);
-      if (altura > 250) {
+      var altura = Math.ceil(Math.max(alturaMain, alturaBody, alturaSide) + 12);
+      if (altura > 300 && Math.abs(altura - _ultimaAlturaEnviada) > 12) {
+        _ultimaAlturaEnviada = altura;
         window.parent.postMessage({ type: 'STREAMLIT_HEIGHT', height: altura }, '*');
       }
     } catch (e) {}
   }
 
-  limparRodapeENotificarAltura();
-  setTimeout(limparRodapeENotificarAltura, 200);
-  setTimeout(limparRodapeENotificarAltura, 600);
-  setTimeout(limparRodapeENotificarAltura, 1500);
-  if (window.parent && window.parent.document && window.parent.document.body) {
-    new MutationObserver(limparRodapeENotificarAltura).observe(
+  function agendarMedicaoAltura() {
+    if (_timerAltura) clearTimeout(_timerAltura);
+    _timerAltura = setTimeout(limparRodapeENotificarAltura, 180);
+  }
+
+  agendarMedicaoAltura();
+  setTimeout(limparRodapeENotificarAltura, 500);
+  setTimeout(limparRodapeENotificarAltura, 1400);
+
+  if (window.parent && window.parent.document && window.parent.document.body && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(agendarMedicaoAltura).observe(
       window.parent.document.body,
-      { childList: true, subtree: true, attributes: true }
+      { childList: true, subtree: true }
     );
+  }
+  if (window.parent) {
+    window.parent.addEventListener('resize', agendarMedicaoAltura);
   }
 </script>
 """, height=0, width=0)
