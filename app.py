@@ -443,7 +443,7 @@ def _responder_duvida_inss(pergunta: str, historico: list[dict] | None = None) -
 
         client = genai.Client(api_key=api_key)
         response = client.models.generate_content(
-            model="gemini-3.8-flash",
+            model="gemini-2.5-flash",
             contents=prompt,
         )
         texto = getattr(response, "text", None)
@@ -454,7 +454,7 @@ def _responder_duvida_inss(pergunta: str, historico: list[dict] | None = None) -
 
     url = (
         "https://generativelanguage.googleapis.com/v1beta/"
-        "models/gemini-3.8-flash:generateContent"
+        "models/gemini-2.5-flash:generateContent"
     )
     payload = {
         "contents": [
@@ -503,6 +503,9 @@ st.set_page_config(
 
 URL_DOMINIO_PRINCIPAL = "https://inteligenciaprevidenciaria.com.br/"
 URL_APP = "https://inteligenciaprevidenciaria.com.br"
+
+VIDEO_COMPUTADOR_EMBED_URL = "https://www.youtube-nocookie.com/embed/hoW5JgYiT3k?rel=0&modestbranding=1"
+VIDEO_CELULAR_EMBED_URL = "https://www.youtube-nocookie.com/embed/J_jjl1Tk3dc?rel=0&modestbranding=1"
 
 query_params = st.query_params
 access_token_url = query_params.get("access_token")
@@ -612,6 +615,7 @@ if st.session_state.get("modo_redefinir_senha"):
         st.rerun()
     st.stop()
 
+
 def _renderizar_bloco_esqueci_senha(sufixo_key: str):
     url_base = globals().get("URL_APP", "https://inteligenciaprevidenciaria.com.br")
     with st.expander("Esqueci minha senha", expanded=False):
@@ -659,6 +663,7 @@ PLANOS = {
         "valor": 69.90,
     },
 }
+
 
 @st.cache_data(ttl=1800, show_spinner=False)
 def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
@@ -719,6 +724,7 @@ def criar_preferencia_checkout(plano_id: str, email_usuario: str) -> str:
     except urllib.error.HTTPError as e:
         detalhe = e.read().decode("utf-8", errors="ignore")
         raise RuntimeError(f"HTTP {e.code}: {detalhe}")
+
 
 def obter_url_checkout_plano(plano_id: str, email_usuario: str | None, link_fallback: str) -> str:
     if not email_usuario:
@@ -965,6 +971,8 @@ if "desconto_50" not in st.session_state:
     st.session_state["desconto_50"] = False
 if "abrir_acesso_mobile" not in st.session_state:
     st.session_state["abrir_acesso_mobile"] = False
+if "cupom_expander_aberto" not in st.session_state:
+    st.session_state["cupom_expander_aberto"] = False
 if "gaveta_ia_aberta" not in st.session_state:
     st.session_state["gaveta_ia_aberta"] = False
 if "mensagens_ia" not in st.session_state:
@@ -1450,33 +1458,6 @@ st.markdown("""
         background: rgba(197, 155, 39, 0.16);
         border-color: rgba(197, 155, 39, 0.55);
     }
-    .feature-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-        gap: 0.7rem;
-        margin-top: 0.4rem;
-        margin-bottom: 1.2rem;
-    }
-    .feature-card {
-        background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF5 100%);
-        border: 1px solid #E2E8F0;
-        border-top: 3px solid #C59B27;
-        border-radius: 8px;
-        padding: 0.75rem 0.85rem;
-        box-shadow: 0 2px 6px rgba(15, 41, 58, 0.04);
-    }
-    .feature-title {
-        font-size: 0.85rem;
-        font-weight: 700;
-        color: #0F293A;
-        margin-bottom: 0.25rem;
-    }
-    .feature-desc {
-        font-size: 0.78rem;
-        color: #475569;
-        line-height: 1.38;
-        margin: 0;
-    }
     .metric-card {
         background-color: #FFFFFF;
         padding: 1.15rem;
@@ -1684,17 +1665,37 @@ st.markdown("""
         border-radius: 20px;
     }
 
-    .floating-container {
+    .st-key-btn_abrir_gaveta_ia_flutuante {
+        position: fixed !important;
+        bottom: 118px !important;
+        right: 18px !important;
+        z-index: 10001 !important;
+        width: auto !important;
+    }
+    .st-key-btn_abrir_gaveta_ia_flutuante button {
+        background: linear-gradient(135deg, #0F293A 0%, #1B3B52 100%) !important;
+        color: #F3D06B !important;
+        border: 1.5px solid #C59B27 !important;
+        border-radius: 50px !important;
+        padding: 9px 15px !important;
+        font-size: 0.83rem !important;
+        font-weight: 800 !important;
+        box-shadow: 0 6px 16px rgba(15, 41, 58, 0.28) !important;
+        white-space: nowrap !important;
+        width: auto !important;
+    }
+    .st-key-btn_abrir_gaveta_ia_flutuante button:hover {
+        transform: translateY(-2px) !important;
+        border-color: #F3D06B !important;
+    }
+
+    .floating-whats-only {
         position: fixed;
         bottom: 72px;
         right: 18px;
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 8px;
-        z-index: 9999;
+        z-index: 10000;
     }
-    .float-btn {
+    .float-support {
         display: flex;
         align-items: center;
         gap: 7px;
@@ -1705,19 +1706,12 @@ st.markdown("""
         text-decoration: none !important;
         box-shadow: 0 6px 16px rgba(15, 41, 58, 0.25);
         transition: transform 0.15s ease;
-    }
-    .float-btn:hover {
-        transform: translateY(-2px);
-    }
-    .float-gemini {
-        background: linear-gradient(135deg, #0F293A 0%, #1B3B52 100%);
-        color: #F3D06B !important;
-        border: 1.5px solid #C59B27;
-    }
-    .float-support {
         background-color: #25D366;
         color: #FFFFFF !important;
         border: 1.5px solid #1EBE5D;
+    }
+    .float-support:hover {
+        transform: translateY(-2px);
     }
 
     .st-key-caixa_lateral_inss {
@@ -1732,7 +1726,7 @@ st.markdown("""
         border: 2px solid #C59B27 !important;
         border-radius: 14px !important;
         padding: 0.95rem 1rem !important;
-        z-index: 10002 !important;
+        z-index: 10005 !important;
         box-shadow: 0 14px 34px rgba(15, 41, 58, 0.35) !important;
         color: #FFFFFF !important;
     }
@@ -1833,7 +1827,6 @@ st.markdown("""
         }
         .intro-didatica-grid,
         .pricing-grid,
-        .feature-grid,
         .apos-grid {
             grid-template-columns: 1fr !important;
             gap: 0.6rem !important;
@@ -1844,7 +1837,7 @@ st.markdown("""
         .metric-value {
             font-size: 1.25rem !important;
         }
-        .stButton > button,
+        .stButton > button:not(.st-key-btn_abrir_gaveta_ia_flutuante button),
         .stDownloadButton > button,
         a[data-testid="stBaseLinkButton-secondary"],
         .alert-red-cta {
@@ -1861,12 +1854,19 @@ st.markdown("""
             font-size: 0.8rem !important;
             padding: 0.45rem 0.65rem !important;
         }
-        .floating-container {
+        .st-key-btn_abrir_gaveta_ia_flutuante {
+            bottom: 112px !important;
+            right: 12px !important;
+        }
+        .st-key-btn_abrir_gaveta_ia_flutuante button {
+            padding: 7px 12px !important;
+            font-size: 0.76rem !important;
+        }
+        .floating-whats-only {
             bottom: 68px !important;
             right: 12px !important;
-            gap: 6px !important;
         }
-        .float-btn {
+        .float-support {
             padding: 7px 12px !important;
             font-size: 0.76rem !important;
             gap: 5px !important;
@@ -1937,13 +1937,13 @@ with st.sidebar:
     _renderizar_bloco_esqueci_senha("side")
 
     st.markdown(
-        """
+        f"""
         <div class="tv-video-card desktop-only-block">
-            <div class="tv-video-title">📺 Passo a passo em vídeo</div>
+            <div class="tv-video-title">💻 Passo a passo no Computador</div>
             <div class="tv-video-wrapper">
                 <iframe
-                    src="https://www.youtube-nocookie.com/embed/hoW5JgYiT3k?rel=0&modestbranding=1"
-                    title="Como acessar e extrair relatórios - Inteligência Previdenciária"
+                    src="{VIDEO_COMPUTADOR_EMBED_URL}"
+                    title="Instruções para Computador - Inteligência Previdenciária"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowfullscreen
                 ></iframe>
@@ -1973,9 +1973,15 @@ with st.sidebar:
     possui_pcd = st.checkbox("Possui deficiência / TEA (LC 142/2013)?", value=False)
     st.caption("Marque se possui laudo médico de deficiência física, sensorial, intelectual ou TEA.")
 
-    with st.expander("🔑 Possui Cupom ou Código VIP?"):
-        codigo_digitado = st.text_input("Digite seu cupom ou código:", placeholder="Insira seu cupom aqui...", label_visibility="collapsed").strip().upper()
-        if st.button("Ativar Código", use_container_width=True):
+    with st.expander("🔑 Possui Cupom ou Código VIP?", expanded=st.session_state.get("cupom_expander_aberto", False)):
+        codigo_digitado = st.text_input(
+            "Digite seu cupom ou código:",
+            placeholder="Insira seu cupom aqui...",
+            label_visibility="collapsed",
+            key="side_input_cupom",
+        ).strip().upper()
+        if st.button("Ativar Código", use_container_width=True, key="side_btn_cupom"):
+            st.session_state["cupom_expander_aberto"] = True
             if codigo_digitado in CODIGOS_PASSE_ILIMITADO:
                 st.session_state["plano_ativo"] = "ILIMITADO"
                 st.success("Passe Ilimitado ativado!")
@@ -2084,6 +2090,7 @@ with st.container(key="menu_celular"):
         st.markdown("**🔑 Cupom ou Código VIP**")
         cod_mob = st.text_input("Cupom ou Código VIP:", placeholder="Insira seu cupom aqui...", label_visibility="collapsed", key="mob_cod").strip().upper()
         if st.button("Ativar Código VIP", use_container_width=True, key="mob_btn"):
+            st.session_state["cupom_expander_aberto"] = True
             if cod_mob in CODIGOS_PASSE_ILIMITADO:
                 st.session_state["plano_ativo"] = "ILIMITADO"
                 st.success("Passe Ilimitado ativado!")
@@ -2113,14 +2120,14 @@ with st.container(key="menu_celular"):
                     st.error(msg_cupom_mob)
 
 st.markdown(
-    """
+    f"""
     <div class="mobile-video-card">
-        <div class="mobile-video-title">📱 Veja como usar pelo celular (Passo a Passo)</div>
-        <div class="mobile-video-sub">Assista ao vídeo rápido antes de escolher seu plano ou liberar o dossiê.</div>
+        <div class="mobile-video-title">📱 Instruções no Celular (Passo a Passo)</div>
+        <div class="mobile-video-sub">Assista ao vídeo rápido para usar pelo celular antes de escolher seu plano ou liberar o dossiê.</div>
         <div class="mobile-video-wrapper">
             <iframe
-                src="https://www.youtube-nocookie.com/embed/J_jjl1Tk3dc?rel=0&modestbranding=1"
-                title="Tutorial Mobile - Inteligência Previdenciária"
+                src="{VIDEO_CELULAR_EMBED_URL}"
+                title="Instruções para Celular - Inteligência Previdenciária"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowfullscreen
             ></iframe>
@@ -2524,161 +2531,69 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-with st.expander("📋 O que está incluso nos 6 Módulos do Dossiê e por que não usar ChatGPT?", expanded=False):
-    st.markdown("""
-    <div style="background:#FFFDF5; border:1px solid #C59B27; border-left:4px solid #0F293A; border-radius:8px; padding:0.7rem 0.9rem; margin-bottom:0.75rem; font-size:0.84rem; color:#0F293A; line-height:1.45;">
-        <strong>🛡️ Por que não usar ChatGPT ou IAs genéricas para ler seu CNIS?</strong><br>
-        Ferramentas genéricas de texto costumam errar datas, ignorar indicadores ocultos do INSS (como <em>PREC-MENOR-MIN</em>, <em>IEAN</em> e <em>PEXT</em>) e somar períodos concomitantes de forma incorreta. Aqui, cada vínculo e remuneração passa por <strong>regras determinísticas da legislação previdenciária</strong> com sigilo total (LGPD).
-    </div>
-    <div class="feature-grid">
-        <div class="feature-card">
-            <div class="feature-title">📄 1. Parecer Executivo</div>
-            <p class="feature-desc">Diagnóstico jurídico-técnico com riscos, pendências críticas e plano de ação no Meu INSS.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-title">📋 2. Auditoria de Vínculos</div>
-            <p class="feature-desc">Varredura de indicadores ocultos do INSS, faltas de baixa e guias concomitantes.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-title">⏱️ 3. Tempo & Modalidades</div>
-            <p class="feature-desc">Tempo líquido exato e simulação de <strong>Pontos, Idade Progressiva e Aposentadoria por Idade</strong>.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-title">🏭 4. Especial (Risco)</div>
-            <p class="feature-desc">Identifica períodos operacionais até 2019 (fator 1.4 H / 1.2 M) e orienta PPP/GILRAT.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-title">♿ 5. Enquadramento PCD</div>
-            <p class="feature-desc">Simula LC 142/2013 (incl. TEA Nível 1) nos graus grave, moderado e leve sem idade mínima.</p>
-        </div>
-        <div class="feature-card">
-            <div class="feature-title">💰 6. Memória Financeira</div>
-            <p class="feature-desc">Atualiza salários desde 07/1994 e compara Regra Geral vs. 80% maiores na Regra PCD.</p>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+# Botão flutuante para abrir/fechar a caixa do Gemini
+if st.button("✦ Perguntar ao Gemini", key="btn_abrir_gaveta_ia_flutuante"):
+    st.session_state["gaveta_ia_aberta"] = not st.session_state.get("gaveta_ia_aberta", False)
+    st.rerun()
 
-with st.expander("❓ Perguntas Frequentes (Dúvidas sobre CNIS, PCD, LGPD e Planos)", expanded=False):
-    st.markdown("""
-    **Por que auditar o CNIS antes de pedir a aposentadoria?**
-    Evita indeferimentos, exigências demoradas no INSS e perda de tempo de contribuição ou salários menores que o devido.
-
-    **Qual a diferença entre Cálculo e Planejamento Previdenciário?**
-    O cálculo apura seu tempo líquido e o valor estimado do benefício desde julho de 1994. O planejamento compara todas as modalidades aplicáveis ao seu perfil (**Pontos, Idade Progressiva, Idade, Especial/PPP e PCD pela LC 142/2013**).
-
-    **Tenho diagnóstico de TEA (Autismo) ou outra deficiência. O sistema calcula a regra PCD?**
-    Sim. Ao marcar **"Possui deficiência / TEA (LC 142/2013)"**, o sistema simula os graus leve (como TEA Nível 1), moderado e grave sem idade mínima e calcula 100% da média dos 80% maiores salários.
-
-    **Meus dados pessoais e meu CNIS estão seguros (LGPD)?**
-    Sim. O processamento ocorre 100% em memória apenas durante a leitura. Nenhum PDF enviado fica gravado no disco do servidor.
-    """)
-
-st.markdown(
-    """
-<div style="text-align:center; color:#475569; font-size:0.82rem; margin:1.8rem auto 4.5rem auto; padding:1.1rem 1rem 0.5rem 1rem; max-width:860px; border-top:1px solid #CBD5E1; line-height:1.6;">
-    <div style="color:#0F293A; font-weight:700; font-size:0.86rem; margin-bottom:2px;">
-        Inteligência Previdenciária & Auditoria · Idealizado e desenvolvido por Neivaldo Barbosa de Sá
-    </div>
-    <div style="color:#64748B; font-size:0.79rem; margin-bottom:0.75rem;">
-        Automação, análise de dados e otimização de processos aplicados à revisão previdenciária.
-    </div>
-    <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-bottom:0.9rem;">
-        <a href="https://www.youtube.com/@inteligenciaprevidenciaria" target="_blank" rel="noopener noreferrer"
-           style="color:#0F293A; background:#F8FAFC; border:1px solid #CBD5E1; padding:5px 14px; border-radius:20px; text-decoration:none; font-size:0.78rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
-            <span style="color:#DC2626;">▶</span> Canal no YouTube
-        </a>
-        <a href="https://www.linkedin.com/in/neivaldo-barbosa-de-s%C3%A1-4867ba33/" target="_blank" rel="noopener noreferrer"
-           style="color:#0F293A; background:#F8FAFC; border:1px solid #C59B27; padding:5px 14px; border-radius:20px; text-decoration:none; font-size:0.78rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
-            <span style="color:#0A66C2; font-weight:900;">in</span> LinkedIn · Projetos & Otimização
-        </a>
-    </div>
-    <div style="font-size:0.76rem; color:#64748B;">
-        Ferramenta privada e independente de auditoria previdenciária. Não possuímos vínculo com o INSS ou órgãos governamentais.
-    </div>
+# Botão flutuante do WhatsApp
+st.markdown(f"""
+<div class="floating-whats-only">
+    <a href="https://wa.me/{WHATSAPP_NUMERO}" target="_blank" class="float-support">
+        💬 WhatsApp
+    </a>
 </div>
-""",
-    unsafe_allow_html=True,
-)
+""", unsafe_allow_html=True)
 
+# Caixa lateral do Gemini (dúvidas conceituais sobre INSS / CNIS)
 if st.session_state.get("gaveta_ia_aberta"):
     with st.container(key="caixa_lateral_inss"):
         col_ia_tit, col_ia_fechar = st.columns([5, 1])
         with col_ia_tit:
-            st.markdown(
-                '<div style="display:flex; align-items:center; gap:6px; color:#F3D06B; font-weight:800; font-size:0.95rem;">'
-                '<span style="background:#C59B27; color:#0F293A; border-radius:6px; padding:1px 6px; font-size:0.8rem;">✦</span>'
-                '<span>Dúvidas INSS • Gemini</span>'
-                '</div>',
-                unsafe_allow_html=True,
-            )
-            st.caption("Conversa com Gemini — cálculo exato no motor do CNIS.")
+            st.markdown("**✦ Assistente INSS (Gemini)**")
+            st.caption("Dúvidas gerais sobre CNIS, siglas e regras. Cálculos oficiais no motor da página.")
         with col_ia_fechar:
-            if st.button("✕", key="btn_fechar_gaveta_ia", use_container_width=True):
+            if st.button("✕", key="btn_fechar_gaveta_ia"):
                 st.session_state["gaveta_ia_aberta"] = False
                 st.rerun()
 
-        c_rap1, c_rap2, c_rap3 = st.columns([2, 2, 1.3])
-        with c_rap1:
-            if st.button("Como baixar CNIS?", key="ia_rap_cnis", use_container_width=True):
-                perg = "Como baixar o CNIS completo no Meu INSS?"
-                resp = _responder_duvida_inss(perg, st.session_state["mensagens_ia"])
-                st.session_state["mensagens_ia"].append({"role": "user", "content": perg})
-                st.session_state["mensagens_ia"].append({"role": "assistant", "content": resp})
-                st.rerun()
-        with c_rap2:
-            if st.button("Regra PCD / TEA", key="ia_rap_pcd", use_container_width=True):
-                perg = "Como funciona a aposentadoria PCD e TEA pela LC 142/2013?"
-                resp = _responder_duvida_inss(perg, st.session_state["mensagens_ia"])
-                st.session_state["mensagens_ia"].append({"role": "user", "content": perg})
-                st.session_state["mensagens_ia"].append({"role": "assistant", "content": resp})
-                st.rerun()
-        with c_rap3:
-            if st.button("Limpar", key="ia_limpar_chat", use_container_width=True):
-                st.session_state["mensagens_ia"] = [
-                    {
-                        "role": "assistant",
-                        "content": "✦ **Gemini** aqui! Posso conversar sobre dúvidas de **CNIS**, pendências no INSS, tempo concomitante, aposentadoria especial ou regra PCD (LC 142/2013). *(O cálculo oficial do seu extrato continua no motor da página.)*"
-                    }
-                ]
-                st.rerun()
+        for msg in st.session_state.get("mensagens_ia", []):
+            with st.chat_message(msg.get("role", "assistant")):
+                st.markdown(msg.get("content", ""))
 
-        for msg in st.session_state["mensagens_ia"][-8:]:
-            with st.chat_message(msg["role"]):
-                st.markdown(msg["content"])
+        pergunta_ia = st.chat_input("Tire uma dúvida sobre CNIS ou INSS...", key="chat_input_gemini_inss")
+        if pergunta_ia and pergunta_ia.strip():
+            pergunta_limpa = pergunta_ia.strip()
+            st.session_state["mensagens_ia"].append({"role": "user", "content": pergunta_limpa})
+            resposta_ia = _responder_duvida_inss(pergunta_limpa, st.session_state["mensagens_ia"])
+            st.session_state["mensagens_ia"].append({"role": "assistant", "content": resposta_ia})
+            st.rerun()
 
-        with st.form("form_gaveta_ia", clear_on_submit=True):
-            pergunta_ia = st.text_input(
-                "Sua dúvida sobre CNIS ou INSS:",
-                placeholder="Ex.: O que significa PREC-MENOR-MIN?",
-                key="input_gaveta_ia",
-            )
-            enviou_ia = st.form_submit_button("Enviar", type="primary", use_container_width=True)
+# Rodapé discreto com crédito, LinkedIn e YouTube
+svg_linkedin = """
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="#0A66C2" style="vertical-align:middle; margin-right:4px;">
+  <path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19ZM8.34 17.34V10.67H6.12V17.34H8.34ZM7.23 9.75C8 9.75 8.48 9.24 8.48 8.6C8.47 7.95 8 7.45 7.25 7.45C6.5 7.45 6 7.95 6 8.6C6 9.24 6.48 9.75 7.21 9.75H7.23ZM18 17.34V13.48C18 11.41 16.89 10.45 15.41 10.45C14.22 10.45 13.69 11.1 13.39 11.56V10.67H11.17C11.2 12.11 11.17 17.34 11.17 17.34H13.39V13.62C13.39 13.42 13.41 13.22 13.47 13.08C13.63 12.68 13.99 12.27 14.6 12.27C15.39 12.27 15.78 12.87 15.78 13.75V17.34H18Z"/>
+</svg>
+"""
 
-        if enviou_ia:
-            if pergunta_ia.strip():
-                perg_limpa = pergunta_ia.strip()
-                resp = _responder_duvida_inss(perg_limpa, st.session_state["mensagens_ia"])
-                st.session_state["mensagens_ia"].append({"role": "user", "content": perg_limpa})
-                st.session_state["mensagens_ia"].append({"role": "assistant", "content": resp})
-                st.rerun()
-            else:
-                st.warning("Digite uma dúvida antes de enviar.")
-
-if st.query_params.get("abrir_ia") == "1":
-    st.query_params.pop("abrir_ia", None)
-    st.session_state["gaveta_ia_aberta"] = True
-    st.rerun()
-
-params_sup = urllib.parse.urlencode({"text": "Olá! Preciso de suporte técnico no site Inteligência Previdenciária & Auditoria."})
-whats_suporte = f"https://wa.me/{WHATSAPP_NUMERO}?{params_sup}"
+svg_youtube = """
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="#FF0000" style="vertical-align:middle; margin-right:4px;">
+  <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>
+</svg>
+"""
 
 st.markdown(f"""
-<div class="floating-container">
-    <a href="?abrir_ia=1" target="_self" class="float-btn float-gemini">
-        <span>✦ Dúvidas INSS • Gemini</span>
-    </a>
-    <a href="{whats_suporte}" target="_blank" rel="noopener noreferrer" class="float-btn float-support">
-        <span>💬 WhatsApp Suporte</span>
-    </a>
+<div style="margin-top: 1.75rem; padding: 0.7rem 1rem; border-top: 1px solid #E2E8F0; font-size: 0.78rem; color: #64748B; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem;">
+    <div>
+        Ferramenta desenvolvida e idealizada por <strong style="color:#475569;">Neivaldo Barbosa</strong>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;">
+        <a href="https://www.linkedin.com/in/neivaldo-barbosa-de-sá-4867ba33" target="_blank" style="color: #475569; text-decoration: none; font-weight: 500; display: inline-flex; align-items: center;">
+            {svg_linkedin}LinkedIn
+        </a>
+        <a href="https://www.youtube.com/@inteligenciaprevidenciaria" target="_blank" style="color: #475569; text-decoration: none; font-weight: 500; display: inline-flex; align-items: center;">
+            {svg_youtube}YouTube
+        </a>
+    </div>
 </div>
 """, unsafe_allow_html=True)
