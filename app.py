@@ -503,6 +503,12 @@ st.set_page_config(
 
 URL_DOMINIO_PRINCIPAL = "https://inteligenciaprevidenciaria.com.br/"
 URL_APP = "https://inteligenciaprevidenciaria.com.br"
+URL_VIDEO_COMPUTADOR = "https://youtu.be/hoW5JgYiT3k?si=a8qL3NzjZenXLNYG"
+URL_VIDEO_CELULAR = "https://youtu.be/J_jjl1Tk3dc?si=YP7yXp0RQG8aXc_s"
+EMBED_VIDEO_COMPUTADOR = "https://www.youtube-nocookie.com/embed/hoW5JgYiT3k?si=a8qL3NzjZenXLNYG&rel=0&modestbranding=1"
+EMBED_VIDEO_CELULAR = "https://www.youtube-nocookie.com/embed/J_jjl1Tk3dc?si=YP7yXp0RQG8aXc_s&rel=0&modestbranding=1"
+URL_LINKEDIN = "https://www.linkedin.com/in/neivaldo-barbosa-de-s%C3%A1-4867ba33"
+URL_YOUTUBE_CANAL = "https://www.youtube.com/@inteligenciaprevidenciaria"
 
 query_params = st.query_params
 access_token_url = query_params.get("access_token")
@@ -1294,12 +1300,12 @@ st.markdown("""
         margin: 0 0 0.85rem 0;
     }
     .intro-didatica-card {
-        background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF5 100%);
-        border: 1px solid #E5D39B;
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
         border-left: 4px solid #C59B27;
         border-radius: 9px;
         padding: 0.65rem 0.85rem;
-        box-shadow: 0 2px 6px rgba(197, 155, 39, 0.06);
+        box-shadow: 0 2px 6px rgba(15, 41, 58, 0.04);
     }
     .intro-didatica-title {
         font-size: 0.84rem;
@@ -1363,14 +1369,14 @@ st.markdown("""
         margin: 0.5rem 0 1rem 0;
     }
     .plan-card {
-        background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF5 100%);
-        border: 1px solid #E5D39B;
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
         border-radius: 10px;
         padding: 0.95rem 1.1rem;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        box-shadow: 0 3px 8px rgba(197, 155, 39, 0.06);
+        box-shadow: 0 3px 8px rgba(15, 41, 58, 0.04);
     }
     .plan-card.featured {
         background: linear-gradient(180deg, #0F293A 0%, #16364D 100%);
@@ -1424,9 +1430,9 @@ st.markdown("""
         margin-top: 0.4rem;
     }
     .cta-outline {
-        border: 1.5px solid #C59B27;
+        border: 1.5px solid #0F293A;
         color: #0F293A !important;
-        background-color: #FFFDF5;
+        background-color: #F8FAFC;
     }
     .cta-gold {
         background-color: #C59B27;
@@ -1462,11 +1468,11 @@ st.markdown("""
     }
     .feature-card {
         background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF5 100%);
-        border: 1px solid #E5D39B;
+        border: 1px solid #E2E8F0;
         border-top: 3px solid #C59B27;
         border-radius: 8px;
         padding: 0.75rem 0.85rem;
-        box-shadow: 0 2px 6px rgba(197, 155, 39, 0.06);
+        box-shadow: 0 2px 6px rgba(15, 41, 58, 0.04);
     }
     .feature-title {
         font-size: 0.85rem;
@@ -1484,7 +1490,7 @@ st.markdown("""
         background-color: #FFFFFF;
         padding: 1.15rem;
         border-radius: 10px;
-        border: 1px solid #E5D39B;
+        border: 1px solid #E2E8F0;
         border-left: 4px solid #0F293A;
         margin-bottom: 0.5rem;
     }
@@ -1798,48 +1804,6 @@ st.markdown("""
         font-weight: 600 !important;
     }
 
-    .footer-discreto-box {
-        max-width: 780px;
-        margin: 2.2rem auto 1.2rem auto;
-        padding: 0.95rem 1.2rem;
-        background: linear-gradient(180deg, #16293E 0%, #1C334C 100%);
-        border: 1px solid rgba(197, 155, 39, 0.55);
-        border-radius: 10px;
-        color: #E2E8F0;
-        font-size: 0.8rem;
-        line-height: 1.5;
-        box-shadow: 0 4px 12px rgba(15, 41, 58, 0.12);
-    }
-    .footer-discreto-title {
-        color: #F3D06B;
-        font-size: 0.92rem;
-        font-weight: 800;
-        margin: 0 0 0.35rem 0;
-    }
-    .footer-discreto-links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 1rem;
-        margin: 0.5rem 0 0.55rem 0;
-    }
-    .footer-discreto-links a {
-        color: #F3D06B !important;
-        font-weight: 700;
-        font-size: 0.8rem;
-        text-decoration: none;
-    }
-    .footer-discreto-links a:hover {
-        text-decoration: underline;
-    }
-    .footer-discreto-nota {
-        border-top: 1px solid rgba(197, 155, 39, 0.35);
-        padding-top: 0.5rem;
-        font-size: 0.73rem;
-        font-style: italic;
-        color: #CBD5E1;
-        line-height: 1.4;
-    }
-
     @media (max-width: 768px) {
         .hero-box {
             flex-direction: row;
@@ -1924,10 +1888,6 @@ st.markdown("""
             max-width: none !important;
             max-height: calc(100vh - 24px) !important;
         }
-        .footer-discreto-box {
-            margin: 1.6rem auto 4.5rem auto;
-            padding: 0.85rem 1rem;
-        }
     }
 </style>
 """, unsafe_allow_html=True)
@@ -1986,19 +1946,19 @@ with st.sidebar:
     _renderizar_bloco_esqueci_senha("side")
 
     st.markdown(
-        """
+        f"""
         <div class="tv-video-card desktop-only-block">
-            <div class="tv-video-title">📺 Passo a passo em vídeo</div>
+            <div class="tv-video-title">📺 Passo a passo em vídeo (Computador)</div>
             <div class="tv-video-wrapper">
                 <iframe
-                    src="https://www.youtube-nocookie.com/embed/hoW5JgYiT3k?rel=0&modestbranding=1"
-                    title="Como acessar e extrair relatórios - Inteligência Previdenciária"
+                    src="{EMBED_VIDEO_COMPUTADOR}"
+                    title="Passo a passo no Computador - Inteligência Previdenciária"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowfullscreen
                 ></iframe>
             </div>
             <div class="tv-video-caption">
-                Assista aqui ou expanda em tela cheia.
+                <a href="{URL_VIDEO_COMPUTADOR}" target="_blank" rel="noopener noreferrer" style="color:#F3D06B; text-decoration:none; font-weight:700;">Abrir no YouTube</a> · Assista aqui ou expanda em tela cheia.
             </div>
         </div>
         """,
@@ -2162,17 +2122,20 @@ with st.container(key="menu_celular"):
                     st.error(msg_cupom_mob)
 
 st.markdown(
-    """
+    f"""
     <div class="mobile-video-card">
         <div class="mobile-video-title">📱 Veja como usar pelo celular (Passo a Passo)</div>
         <div class="mobile-video-sub">Assista ao vídeo rápido antes de escolher seu plano ou liberar o dossiê.</div>
         <div class="mobile-video-wrapper">
             <iframe
-                src="https://www.youtube-nocookie.com/embed/J_jjl1Tk3dc?rel=0&modestbranding=1"
-                title="Tutorial Mobile - Inteligência Previdenciária"
+                src="{EMBED_VIDEO_CELULAR}"
+                title="Passo a passo no Celular - Inteligência Previdenciária"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowfullscreen
             ></iframe>
+        </div>
+        <div style="text-align:center; margin-top:0.45rem;">
+            <a href="{URL_VIDEO_CELULAR}" target="_blank" rel="noopener noreferrer" style="color:#F3D06B; font-size:0.75rem; font-weight:700; text-decoration:none;">▶ Abrir vídeo no YouTube</a>
         </div>
     </div>
     """,
@@ -2534,7 +2497,7 @@ st.markdown(f"""
                 <li>❌ Tempo exato, datas, indicadores, 6 serviços e PDF/Excel</li>
             </ul>
         </div>
-        <div style="text-align:center; font-size:0.78rem; color:#64748B; font-weight:600; padding:0.45rem; background:#FFFDF5; border:1px solid #E5D39B; border-radius:6px;">Ativo — Envie seu PDF acima</div>
+        <div style="text-align:center; font-size:0.78rem; color:#64748B; font-weight:600; padding:0.45rem; background:#F1F5F9; border-radius:6px;">Ativo — Envie seu PDF acima</div>
     </div>
     <div class="plan-card">
         <div>
@@ -2568,7 +2531,7 @@ st.markdown(f"""
         </div>
     </div>
 </div>
-<div style="background:linear-gradient(90deg, #FFFDF5 0%, #F8F1DC 100%); border:1px solid #E5D39B; border-left:4px solid #C59B27; color:#0F293A; padding:0.65rem 0.9rem; border-radius:8px; font-size:0.83rem; margin-bottom:0.8rem;">
+<div style="background-color:#EFF6FF; border:1px solid #BFDBFE; border-left:4px solid #0F293A; color:#0F293A; padding:0.65rem 0.9rem; border-radius:8px; font-size:0.83rem; margin-bottom:0.8rem;">
     💡 <strong>Liberação automática:</strong> Crie sua conta gratuita antes de pagar e conclua o Pix ou Cartão no Mercado Pago. A confirmação é automática (geralmente em poucos minutos, prazo máximo bancário de 1 hora) — clique em <strong>"🔄 Atualizar"</strong> na sua conta para conferir o saldo.
 </div>
 """, unsafe_allow_html=True)
@@ -2621,6 +2584,41 @@ with st.expander("❓ Perguntas Frequentes (Dúvidas sobre CNIS, PCD, LGPD e Pla
     **Meus dados pessoais e meu CNIS estão seguros (LGPD)?**
     Sim. O processamento ocorre 100% em memória apenas durante a leitura. Nenhum PDF enviado fica gravado no disco do servidor.
     """)
+
+st.markdown(
+    f"""
+<div style="text-align:center; color:#475569; font-size:0.82rem; margin:1.8rem auto 4.5rem auto; padding:1.1rem 1rem 0.5rem 1rem; max-width:860px; border-top:1px solid #CBD5E1; line-height:1.6;">
+    <div style="color:#0F293A; font-weight:700; font-size:0.86rem; margin-bottom:2px;">
+        Inteligência Previdenciária & Auditoria · Idealizado e desenvolvido por Neivaldo Barbosa de Sá
+    </div>
+    <div style="color:#64748B; font-size:0.79rem; margin-bottom:0.75rem;">
+        Automação, análise de dados e otimização de processos aplicados à revisão previdenciária.
+    </div>
+    <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-bottom:0.9rem;">
+        <a href="{URL_YOUTUBE_CANAL}" target="_blank" rel="noopener noreferrer"
+           style="color:#0F293A; background:#F8FAFC; border:1px solid #CBD5E1; padding:5px 14px; border-radius:20px; text-decoration:none; font-size:0.78rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4.5" width="20" height="15" rx="4" fill="#DC2626"/>
+                <polygon points="10,8.5 16,12 10,15.5" fill="#FFFFFF"/>
+            </svg>
+            Canal no YouTube
+        </a>
+        <a href="{URL_LINKEDIN}" target="_blank" rel="noopener noreferrer"
+           style="color:#0F293A; background:#F8FAFC; border:1px solid #C59B27; padding:5px 14px; border-radius:20px; text-decoration:none; font-size:0.78rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="3.5" fill="#0A66C2"/>
+                <path fill="#FFFFFF" d="M7.3 9.7H9.8V17.5H7.3V9.7ZM8.55 6.2C9.38 6.2 10.05 6.87 10.05 7.7C10.05 8.53 9.38 9.2 8.55 9.2C7.72 9.2 7.05 8.53 7.05 7.7C7.05 6.87 7.72 6.2 8.55 6.2ZM11.4 9.7H13.8V10.77H13.83C14.16 10.14 14.98 9.48 16.21 9.48C18.77 9.48 19.25 11.16 19.25 13.35V17.5H16.75V13.82C16.75 12.94 16.73 11.81 15.52 11.81C14.3 11.81 14.11 12.76 14.11 13.75V17.5H11.4V9.7Z"/>
+            </svg>
+            LinkedIn · Neivaldo Barbosa de Sá
+        </a>
+    </div>
+    <div style="font-size:0.76rem; color:#64748B;">
+        Ferramenta privada e independente de auditoria previdenciária. Não possuímos vínculo com o INSS ou órgãos governamentais.
+    </div>
+</div>
+""",
+    unsafe_allow_html=True,
+)
 
 if st.session_state.get("gaveta_ia_aberta"):
     with st.container(key="caixa_lateral_inss"):
@@ -2703,21 +2701,7 @@ st.markdown(f"""
         <span>💬 WhatsApp Suporte</span>
     </a>
 </div>
-
-<div class="footer-discreto-box">
-    <div class="footer-discreto-title">Quem fez esta ferramenta</div>
-    <div>
-        Sou <strong>Neivaldo Barbosa de Sá</strong>, profissional de operações de RH. Criei o <strong>Inteligência Previdenciária</strong> para traduzir o CNIS — um documento cheio de siglas que quase ninguém entende — e ajudar você a chegar ao INSS sabendo exatamente onde está.
-    </div>
-    <div class="footer-discreto-links">
-        <a href="https://www.youtube.com/@inteligenciaprevidenciaria" target="_blank" rel="noopener noreferrer">YouTube</a>
-        <a href="{whats_suporte}" target="_blank" rel="noopener noreferrer">WhatsApp de suporte</a>
-    </div>
-    <div class="footer-discreto-nota">
-        Ferramenta privada e independente, sem vínculo com o INSS ou com o Governo Federal. As simulações são estimativas com base no CNIS enviado e não substituem a análise oficial do INSS nem a orientação de um advogado previdenciário.
-    </div>
-</div>
 """, unsafe_allow_html=True)
-```[cite: 10, 11]
+```[cite: 10]
 
-Se quiser ajustar algum detalhe visual desse rodapé final ou alguma cor específica de algum bloco, me avise!
+Se precisar de algum ajuste adicional no `app.py`, me diga qual ponto exato quer alterar.
