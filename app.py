@@ -968,8 +968,6 @@ if "desconto_50" not in st.session_state:
     st.session_state["desconto_50"] = False
 if "abrir_acesso_mobile" not in st.session_state:
     st.session_state["abrir_acesso_mobile"] = False
-if "cupom_expander_aberto" not in st.session_state:
-    st.session_state["cupom_expander_aberto"] = False
 if "gaveta_ia_aberta" not in st.session_state:
     st.session_state["gaveta_ia_aberta"] = False
 if "mensagens_ia" not in st.session_state:
@@ -1176,7 +1174,7 @@ st.markdown("""
             padding-top: 0.5rem !important;
             padding-left: 0.7rem !important;
             padding-right: 0.7rem !important;
-            padding-bottom: 7.5rem !important;
+            padding-bottom: 6.5rem !important;
             max-width: 100% !important;
         }
     }
@@ -1372,7 +1370,7 @@ st.markdown("""
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        box-shadow: 0 3px 8px rgba(197, 155, 39, 0.07);
+        box-shadow: 0 3px 8px rgba(197, 155, 39, 0.06);
     }
     .plan-card.featured {
         background: linear-gradient(180deg, #0F293A 0%, #16364D 100%);
@@ -1691,7 +1689,7 @@ st.markdown("""
 
     .floating-container {
         position: fixed;
-        bottom: 20px;
+        bottom: 72px;
         right: 18px;
         display: flex;
         flex-direction: column;
@@ -1800,48 +1798,46 @@ st.markdown("""
         font-weight: 600 !important;
     }
 
-    .discreet-footer-card {
-        max-width: 820px;
-        margin: 2.2rem auto 1rem auto;
-        padding: 1.15rem 1.35rem;
-        background: linear-gradient(180deg, #16293E 0%, #1C324A 100%);
-        border: 1.5px solid rgba(197, 155, 39, 0.55);
-        border-radius: 12px;
+    .footer-discreto-box {
+        max-width: 780px;
+        margin: 2.2rem auto 1.2rem auto;
+        padding: 0.95rem 1.2rem;
+        background: linear-gradient(180deg, #16293E 0%, #1C334C 100%);
+        border: 1px solid rgba(197, 155, 39, 0.55);
+        border-radius: 10px;
         color: #E2E8F0;
-        font-size: 0.83rem;
-        line-height: 1.55;
-        box-shadow: 0 6px 18px rgba(15, 41, 58, 0.14);
+        font-size: 0.8rem;
+        line-height: 1.5;
+        box-shadow: 0 4px 12px rgba(15, 41, 58, 0.12);
     }
-    .discreet-footer-heading {
+    .footer-discreto-title {
         color: #F3D06B;
-        font-size: 0.98rem;
+        font-size: 0.92rem;
         font-weight: 800;
-        margin: 0 0 0.45rem 0;
-        letter-spacing: 0.2px;
+        margin: 0 0 0.35rem 0;
     }
-    .discreet-footer-links {
+    .footer-discreto-links {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
         gap: 1rem;
-        margin: 0.65rem 0 0.7rem 0;
+        margin: 0.5rem 0 0.55rem 0;
     }
-    .discreet-footer-links a {
+    .footer-discreto-links a {
         color: #F3D06B !important;
-        text-decoration: none;
         font-weight: 700;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
+        text-decoration: none;
     }
-    .discreet-footer-links a:hover {
+    .footer-discreto-links a:hover {
         text-decoration: underline;
     }
-    .discreet-footer-disclaimer {
+    .footer-discreto-nota {
         border-top: 1px solid rgba(197, 155, 39, 0.35);
-        padding-top: 0.65rem;
-        font-size: 0.76rem;
+        padding-top: 0.5rem;
+        font-size: 0.73rem;
         font-style: italic;
         color: #CBD5E1;
-        line-height: 1.45;
+        line-height: 1.4;
     }
 
     @media (max-width: 768px) {
@@ -1911,7 +1907,7 @@ st.markdown("""
             padding: 0.45rem 0.65rem !important;
         }
         .floating-container {
-            bottom: 16px !important;
+            bottom: 68px !important;
             right: 12px !important;
             gap: 6px !important;
         }
@@ -1928,9 +1924,9 @@ st.markdown("""
             max-width: none !important;
             max-height: calc(100vh - 24px) !important;
         }
-        .discreet-footer-card {
+        .footer-discreto-box {
             margin: 1.6rem auto 4.5rem auto;
-            padding: 0.95rem 1rem;
+            padding: 0.85rem 1rem;
         }
     }
 </style>
@@ -2026,10 +2022,9 @@ with st.sidebar:
     possui_pcd = st.checkbox("Possui deficiência / TEA (LC 142/2013)?", value=False)
     st.caption("Marque se possui laudo médico de deficiência física, sensorial, intelectual ou TEA.")
 
-    with st.expander("🔑 Possui Cupom ou Código VIP?", expanded=st.session_state.get("cupom_expander_aberto", False)):
-        codigo_digitado = st.text_input("Digite seu cupom ou código:", placeholder="Insira seu cupom aqui...", label_visibility="collapsed", key="side_input_cupom").strip().upper()
-        if st.button("Ativar Código", use_container_width=True, key="side_btn_cupom"):
-            st.session_state["cupom_expander_aberto"] = True
+    with st.expander("🔑 Possui Cupom ou Código VIP?"):
+        codigo_digitado = st.text_input("Digite seu cupom ou código:", placeholder="Insira seu cupom aqui...", label_visibility="collapsed").strip().upper()
+        if st.button("Ativar Código", use_container_width=True):
             if codigo_digitado in CODIGOS_PASSE_ILIMITADO:
                 st.session_state["plano_ativo"] = "ILIMITADO"
                 st.success("Passe Ilimitado ativado!")
@@ -2138,7 +2133,6 @@ with st.container(key="menu_celular"):
         st.markdown("**🔑 Cupom ou Código VIP**")
         cod_mob = st.text_input("Cupom ou Código VIP:", placeholder="Insira seu cupom aqui...", label_visibility="collapsed", key="mob_cod").strip().upper()
         if st.button("Ativar Código VIP", use_container_width=True, key="mob_btn"):
-            st.session_state["cupom_expander_aberto"] = True
             if cod_mob in CODIGOS_PASSE_ILIMITADO:
                 st.session_state["plano_ativo"] = "ILIMITADO"
                 st.success("Passe Ilimitado ativado!")
@@ -2709,21 +2703,21 @@ st.markdown(f"""
         <span>💬 WhatsApp Suporte</span>
     </a>
 </div>
-""", unsafe_allow_html=True)
 
-st.markdown(f"""
-<div class="discreet-footer-card">
-    <div class="discreet-footer-heading">Quem fez esta ferramenta</div>
+<div class="footer-discreto-box">
+    <div class="footer-discreto-title">Quem fez esta ferramenta</div>
     <div>
         Sou <strong>Neivaldo Barbosa de Sá</strong>, profissional de operações de RH. Criei o <strong>Inteligência Previdenciária</strong> para traduzir o CNIS — um documento cheio de siglas que quase ninguém entende — e ajudar você a chegar ao INSS sabendo exatamente onde está.
     </div>
-    <div class="discreet-footer-links">
+    <div class="footer-discreto-links">
         <a href="https://www.youtube.com/@inteligenciaprevidenciaria" target="_blank" rel="noopener noreferrer">YouTube</a>
-        <a href="https://www.linkedin.com/in/neivaldo-barbosa-de-s%C3%A1-4867ba33/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
         <a href="{whats_suporte}" target="_blank" rel="noopener noreferrer">WhatsApp de suporte</a>
     </div>
-    <div class="discreet-footer-disclaimer">
+    <div class="footer-discreto-nota">
         Ferramenta privada e independente, sem vínculo com o INSS ou com o Governo Federal. As simulações são estimativas com base no CNIS enviado e não substituem a análise oficial do INSS nem a orientação de um advogado previdenciário.
     </div>
 </div>
 """, unsafe_allow_html=True)
+```[cite: 10, 11]
+
+Se quiser ajustar algum detalhe visual desse rodapé final ou alguma cor específica de algum bloco, me avise!
