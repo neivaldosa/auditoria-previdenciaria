@@ -2702,6 +2702,3 @@ st.markdown(f"""
     </a>
 </div>
 """, unsafe_allow_html=True)
-```[cite: 10]
-
-Se precisar de algum ajuste adicional no `app.py`, me diga qual ponto exato quer alterar.
