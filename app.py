@@ -498,7 +498,7 @@ st.set_page_config(
     page_title="Inteligência Previdenciária & Auditoria - Análise Detalhada do CNIS",
     page_icon=LOGO_SITE if LOGO_SITE else "⚖️",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="auto"
 )
 
 URL_DOMINIO_PRINCIPAL = "https://inteligenciaprevidenciaria.com.br/"
@@ -1251,12 +1251,13 @@ st.markdown("""
     }
     .hero-box {
         background: linear-gradient(135deg, #0F293A 0%, #1B3B52 100%);
-        padding: 1.15rem 1.8rem;
-        border-radius: 10px;
-        border-bottom: 3px solid #C59B27;
+        padding: 1.25rem 1.8rem;
+        border-radius: 12px;
+        border-left: 6px solid #C59B27;
+        border-bottom: 2px solid #C59B27;
         color: #FFFFFF;
         margin-bottom: 0.7rem;
-        box-shadow: 0 6px 18px -5px rgba(15, 41, 58, 0.15);
+        box-shadow: 0 6px 18px -5px rgba(15, 41, 58, 0.18);
         display: flex;
         align-items: flex-start;
         justify-content: flex-start;
@@ -1276,8 +1277,8 @@ st.markdown("""
         border: 1px solid rgba(197, 155, 39, 0.4);
     }
     .hero-title {
-        font-size: 1.4rem;
-        font-weight: 700;
+        font-size: 1.45rem;
+        font-weight: 800;
         margin: 0 0 0.25rem 0;
         letter-spacing: -0.4px;
         line-height: 1.25;
@@ -1286,10 +1287,10 @@ st.markdown("""
         word-break: normal;
     }
     .hero-subtitle {
-        font-size: 0.88rem;
-        color: #CBD5E1;
+        font-size: 0.9rem;
+        color: #E2E8F0;
         margin: 0;
-        line-height: 1.42;
+        line-height: 1.45;
         overflow-wrap: break-word;
         word-break: normal;
     }
@@ -1906,9 +1907,9 @@ st.markdown(f"""
 <div id="topo-pagina" class="hero-box">
     {_img_hero_html}
     <div>
-        <div class="hero-badge">Auditoria Previdenciária Automatizada</div>
-        <h1 class="hero-title">Descubra quando você se aposenta, quanto vai receber e se há erros no seu CNIS (INSS)</h1>
-        <p class="hero-subtitle">Envie o extrato do Meu INSS (<strong>CNIS</strong>) e receba em segundos uma auditoria completa do seu tempo de contribuição, falhas ocultas do INSS e simulação de valor — antes de protocolar seu pedido.</p>
+        <div class="hero-badge">Auditoria Previdenciária Automatizada · Ferramenta Privada</div>
+        <h1 class="hero-title">Envie seu CNIS e veja a prévia grátis em segundos</h1>
+        <p class="hero-subtitle">Identificamos possíveis erros, vínculos em aberto, siglas (<strong>PEXT, PREM-EXT, PADR</strong>) e estimativa de tempo e valor. Prévia inicial grátis · Dossiê completo em PDF e Excel por <strong>R$ 19,90</strong>.</p>
     </div>
 </div>
 <div class="intro-didatica-grid">
@@ -2036,6 +2037,32 @@ if modo_pago:
         st.info("✅ **Dossiê Completo Liberado:** envie o PDF do CNIS abaixo e clique em **'🚀 Executar Auditoria e Gerar Dossiê Completo'** para destravar os serviços e baixar o **PDF + Excel**.")
 
 st.markdown(
+    """
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+                background:#FFFFFF; border:1px solid #CBD5E1; border-left:5px solid #C59B27;
+                border-radius:10px; padding:0.65rem 1rem; margin:0 0 0.75rem 0;">
+        <div style="font-size:0.86rem; color:#0F293A; font-weight:700;">
+            📄 Quer conferir o resultado antes de enviar seu extrato?
+        </div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+            <a href="https://inteligenciaprevidenciaria.com.br/EXEMPLO_Relatorio_Executivo_Previdenciario.pdf"
+               target="_blank" rel="noopener noreferrer"
+               style="background:#0F293A; color:#F3D06B !important; border:1.5px solid #C59B27;
+                      padding:0.42rem 0.95rem; border-radius:8px; font-size:0.82rem; font-weight:800;
+                      text-decoration:none !important; white-space:nowrap;">
+                👁️ Ver exemplo do PDF Executivo
+            </a>
+            <a href="https://inteligenciaprevidenciaria.com.br/"
+               style="color:#475569 !important; font-size:0.8rem; font-weight:700; text-decoration:none !important;">
+                ← Voltar ao início
+            </a>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
     '<div class="lgpd-upload-header">'
     '<span class="lgpd-upload-title">📤 1º Passo: Envie o PDF do seu CNIS (Diagnóstico Grátis)</span>'
     '<span class="lgpd-pill-trigger">🔒 100% em memória · LGPD</span>'
@@ -2046,9 +2073,9 @@ arquivo_pdf = st.file_uploader("Selecione o arquivo PDF do extrato CNIS baixado 
 
 with st.expander("📌 Não tem o PDF do CNIS agora? Veja como baixar no Meu INSS (1 minuto)", expanded=False):
     st.markdown("""
-    1. **Acesse o Meu INSS:** Entre no app **Meu INSS** ou em [meu.inss.gov.br](https://meu.inss.gov.br) com sua conta **Gov.br**.
-    2. **Busque o Extrato:** Toque em **"Extratos e Comprovantes"** → **"Extrato de Contribuições (CNIS)"**.
-    3. **Baixe Completo:** Role até o fim, toque em **"Baixar Documento"** e escolha **"Vínculos, Contribuições e Remunerações"**.
+1. **Acesse o Meu INSS:** Entre no app **Meu INSS** ou em [meu.inss.gov.br](https://meu.inss.gov.br) com sua conta **Gov.br**.
+2. **Busque o Extrato:** Toque em **"Extratos e Comprovantes"** → **"Extrato de Contribuições (CNIS)"**.
+3. **Baixe Completo:** Role até o fim, toque em **"Baixar Documento"** e escolha **"Vínculos, Contribuições e Remunerações"**.
     """)
 
 with st.container(key="menu_celular"):
