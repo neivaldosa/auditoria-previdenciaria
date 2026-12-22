@@ -22,9 +22,9 @@ jobs:
             -H "apikey: ${SUPABASE_ANON_KEY}")
           echo "HTTP Status: $status"
           head -c 300 "$body_file"; echo ""
-if [ "$status" -ge 200 ] && [ "$status" -lt 300 ] || [ "$status" -eq 401 ] || [ "$status" -eq 403 ]; then
-  echo "Supabase respondeu (projeto ativo)!"
-else
-  echo "Erro ao pingar o Supabase."
-  exit 1
-fi
+          if ( [ "$status" -ge 200 ] && [ "$status" -lt 300 ] ) || [ "$status" -eq 401 ] || [ "$status" -eq 403 ]; then
+            echo "Supabase respondeu (projeto ativo)!"
+          else
+            echo "Erro ao pingar o Supabase."
+            exit 1
+          fi
