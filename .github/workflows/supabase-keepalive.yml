@@ -14,11 +14,14 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          status=$(curl -s -o /dev/null -w "%{http_code}" \
-            "${SUPABASE_URL}/rest/v1/assinaturas?select=id&limit=1" \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+          base_url="${SUPABASE_URL%/}"
+          echo "Host: $base_url"
+          body_file=$(mktemp)
+          status=$(curl -sS -o "$body_file" -w "%{http_code}" \
+            "${base_url}/rest/v1/assinaturas?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}")
           echo "HTTP Status: $status"
+          head -c 300 "$body_file"; echo ""
           if [ "$status" -ge 200 ] && [ "$status" -lt 300 ]; then
             echo "Supabase respondeu com sucesso!"
           else
